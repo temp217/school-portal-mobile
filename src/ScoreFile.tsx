@@ -74,7 +74,8 @@ export function ScoreFile({ kind }: { kind: Kind }) {
       <Card>
         <H2>1. Get the template</H2>
         <P>It is made for {name}: one sheet for each subject, with the names of the pupils already in column A.</P>
-        <P>Type the {isExam ? `exam scores, out of ${EXAM_MAX},` : 'scores'} in column B and save the file.</P>
+        <P>{isExam ? `The test scores so far are filled in, in grey. Type the exam scores, out of ${EXAM_MAX}, in the column "Exam score" and save the file.` : 'Type the scores in column B and save the file.'}</P>
+        {isExam ? <Soft>Changing a test score in this file does nothing. Correct it on the Test scores page.</Soft> : null}
         <TemplateButton classId={classId} name={name} kind={kind} />
       </Card>
       <Card>

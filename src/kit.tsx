@@ -2,7 +2,7 @@ import { Redirect, useRouter } from 'expo-router'
 import { useState, type ReactNode } from 'react'
 import { Modal, Platform, Pressable, Share, StyleSheet, Text, useWindowDimensions, View, type TextInputProps } from 'react-native'
 import { isDemo } from './api'
-import type { InviteCode, Role } from './api/models'
+import type { InviteCode, Role, TemporaryPassword } from './api/models'
 import { useBack } from './back'
 import type { Action, Loaded } from './data'
 import { dayText, momentText, MONTHS, today, weeksOf } from './dates'
@@ -196,6 +196,33 @@ export function CodeToGive({ name, phone, code }: { name: string; phone: string;
       <P selectable style={{ color: c.onAccent }}>{message}</P>
       {Platform.OS === 'web' ? null : <Button quiet label="Send it" onPress={() => { Share.share({ message }).catch(() => {}) }} />}
     </View>
+  )
+}
+
+/** The person types this once, and then has to choose their own. */
+export function PasswordToGive({ name, given }: { name: string; given: TemporaryPassword }) {
+  const c = useColours()
+  const message = `Your School Portal password was reset. Sign in with your phone number and this password, then choose your own.\nPassword: ${given.password}`
+  return (
+    <View style={[s.code, { backgroundColor: c.accent }]}>
+      <P style={{ color: c.onAccent }}>Give this to {name} only, and soon. It works until {momentText(given.expiresAt)}. They must choose their own password when they sign in.</P>
+      <H2 selectable style={{ color: c.onAccent }}>{given.password}</H2>
+      {Platform.OS === 'web' ? null : <Button quiet label="Send it" onPress={() => { Share.share({ message }).catch(() => {}) }} />}
+    </View>
+  )
+}
+
+/** The backend does not send messages yet, so a person resets the password for you. */
+export function ForgotPassword() {
+  return (
+    <Opener label="Forgot password?">{() => (
+      <>
+        <P><P style={{ fontWeight: '700' }}>Parents: </P>ask your child's class teacher to reset it.</P>
+        <P><P style={{ fontWeight: '700' }}>Teachers and other staff: </P>ask the proprietor of the school.</P>
+        <P><P style={{ fontWeight: '700' }}>Proprietors: </P>ask the people who run School Portal.</P>
+        <P>They give you a password for one day. Sign in with it, then choose your own.</P>
+      </>
+    )}</Opener>
   )
 }
 

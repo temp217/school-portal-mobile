@@ -18,6 +18,7 @@ export interface SchoolClass { id: string; name: string; arm: string; teachers: 
 
 export interface StaffMember { memberId: string; userId: string; fullName: string; phone: string; role: Role }
 export interface AuditLog { id: string; at: string; userName: string | null; action: string; record: string; details: string | null }
+export interface TemporaryPassword { password: string; expiresAt: string }
 export interface InviteCode { inviteId: string; code: string; expiresAt: string }
 export interface Invite {
   id: string; fullName: string; phone: string; role: Role; studentId: string | null; studentName: string | null
@@ -26,8 +27,11 @@ export interface Invite {
 
 export interface Student {
   id: string; admissionNo: string; firstName: string; lastName: string; dateOfBirth: string | null; gender: Gender | null
-  status: 'Active' | 'Left'; classId: string | null; className: string | null; cardCode: string | null
+  status: 'Active' | 'Left' | 'Finished'; classId: string | null; className: string | null; cardCode: string | null
 }
+/** newClassName is empty until the pupil has a class this term. */
+export interface MoveUpList { lastTerm: string; pupils: { id: string; admissionNo: string; firstName: string; lastName: string; newClassName: string | null }[] }
+export interface MovedUp { moved: number; repeating: number; finished: number; skipped: number }
 /** A pupil with no class this term. */
 export interface UnplacedStudent { id: string; admissionNo: string; firstName: string; lastName: string; lastClassName: string | null; wasInThisClass: boolean }
 export interface Parent { parentId: string; fullName: string; phone: string; relationship: Relationship; canPickUp: boolean; consentAt: string | null }
@@ -45,13 +49,22 @@ export interface ScorePreview {
   confirmCode: string; rowsToSave: number; rowsToSkip: number
   sheets: { sheetName: string; problem: string | null; rows: { row: number; name: string; score: number | null; problem: string | null }[] }[]
   missingPupils: { sheetName: string; studentId: string; studentName: string }[]
+  /** The sheet with comments and behaviour, in an exam file. */
+  notes: { problem: string | null; rows: { row: number; name: string; problem: string | null }[] } | null
 }
 
 export interface TermResult {
-  studentId: string; studentName: string; term: string; average: number; state: 'Draft' | 'Approved' | 'Released'
+  termId: string; behaviour: { trait: string; rating: number }[]
+  studentId: string; studentName: string; term: string; average: number; testPart: number; state: 'Draft' | 'Approved' | 'Released'
   teacherComment: string | null; headComment: string | null
   lines: { subject: string; testTotal: number; examScore: number | null; total: number | null; grade: string }[]
 }
+/** The split cannot change once this term has exam scores. */
+export interface Grading { testPart: number; examPart: number; grades: { grade: string; from: number }[]; canChangeSplit: boolean }
+/** A whole page with the values filled in, ready to print. */
+export interface ReportCard { fileName: string; html: string }
+/** fileName is empty while the school uses our sample. repeatedIn is the part that a blank belongs to. */
+export interface ReportTemplate { fileName: string | null; uploadedAt: string | null; blanks: { name: string; meaning: string; repeatedIn: string | null }[] }
 export interface Calculated { pupils: number; missing: { studentName: string; subject: string }[] }
 
 export interface Notice {

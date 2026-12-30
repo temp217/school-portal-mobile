@@ -55,7 +55,9 @@ function Menu() {
     [who.manager, '/staff', 'Staff', 'Everyone who works here'],
     [who.manager, '/terms', 'Terms', 'Add a term, and choose the current one'],
     [who.head, '/subjects', 'Subjects', 'Add and rename subjects'],
+    [who.manager, '/grades', 'Grades', who.head ? 'The grades, and what tests and exams count for' : 'What tests and exams count for'],
     [who.manager, '/history', 'History', 'Who changed scores, results and parent links'],
+    [who.proprietor, '/report-card', 'Report card', 'The template that the app fills in for each pupil'],
     [who.proprietor, '/details', 'School details', 'Name and address'],
   ]
   return (

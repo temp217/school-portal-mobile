@@ -3,12 +3,12 @@ import { useState } from 'react'
 import { Image, Platform } from 'react-native'
 import { server } from '../../src/api'
 import { cleanPhone } from '../../src/api/httpApi'
-import type { AttendanceDay, ChildScore, InviteCode, Parent, Photo, Relationship, SchoolClass, Student, TermResult } from '../../src/api/models'
+import type { AttendanceDay, ChildScore, InviteCode, Parent, Photo, Relationship, SchoolClass, Student, TemporaryPassword, TermResult } from '../../src/api/models'
 import { CardCode } from '../../src/CardCode'
 import { useAction, useLoad } from '../../src/data'
 import { dayText, momentText } from '../../src/dates'
 import { pickPhoto } from '../../src/files'
-import { Card, Check, Choice, CodeToGive, Confirm, Line, Note, Opener, options, Page, PhoneField, Show, type Option } from '../../src/kit'
+import { Card, Check, Choice, CodeToGive, Confirm, Line, Note, Opener, options, Page, PasswordToGive, PhoneField, Show, type Option } from '../../src/kit'
 import { PupilForm } from '../../src/PupilForm'
 import { fullName, ResultCard } from '../../src/scores'
 import { useWho } from '../../src/session'
@@ -64,7 +64,7 @@ function Details({ student, leads, isStaff, mayChange, reload }: { student: Stud
   const act = useAction()
   const facts: [string, string | null][] = [
     ['Admission number', student.admissionNo],
-    ['Class', student.status === 'Left' ? 'Left the school' : student.className ?? 'No class this term'],
+    ['Class', student.status === 'Left' ? 'Left the school' : student.status === 'Finished' ? 'Finished school' : student.className ?? 'No class this term'],
     ['Date of birth', student.dateOfBirth ? dayText(student.dateOfBirth) : null],
     ['Gender', student.gender],
   ]
@@ -86,6 +86,10 @@ function Details({ student, leads, isStaff, mayChange, reload }: { student: Stud
       {who.head && student.status === 'Active' ? (
         <Confirm label="This pupil has left" yes="Yes, they left" question={`${fullName(student)} will be marked as left and the card stops working. Nothing is deleted.`} disabled={act.busy}
           onYes={() => void change(() => server.post(`/students/${student.id}/leave`), 'Marked as left.')} />
+      ) : null}
+      {who.head && student.status !== 'Active' ? (
+        <Confirm label="Take this pupil back" yes="Yes, take back" question={`${fullName(student)} will be a pupil again, with a new card code. Then put them in a class.`} disabled={act.busy}
+          onYes={() => void change(() => server.post(`/students/${student.id}/return`), 'The pupil is back. Now put them in a class.')} />
       ) : null}
     </>
   )
@@ -190,6 +194,7 @@ function Parents({ id, leads }: { id: string; leads: boolean }) {
   const parents = useLoad<Parent[]>(`/students/${id}/parents`)
   const [given, setGiven] = useState<{ name: string; phone: string; code: InviteCode } | null>(null)
   const act = useAction()
+  const [reset, setReset] = useState<{ parentId: string; password: TemporaryPassword } | null>(null)
   const change = (work: () => Promise<unknown>, done: string) => act.run(async () => { await work(); await parents.reload() }, done)
   return (
     <>
@@ -205,6 +210,12 @@ function Parents({ id, leads }: { id: string; leads: boolean }) {
                 <P style={{ fontWeight: '700' }}>{p.fullName}</P>
                 <Soft>{p.relationship} · {p.phone}</Soft>
                 <Soft>{p.canPickUp ? 'May pick up the child' : 'May not pick up the child'}</Soft>
+                {reset?.parentId === p.parentId ? <PasswordToGive name={p.fullName} given={reset.password} /> : null}
+                {leads ? (
+                  <Confirm label={`Reset the password of ${p.fullName}`} yes="Yes, reset it" disabled={act.busy}
+                    question={`Do this only when ${p.fullName} asks you. The old password stops working, and they are signed out everywhere.`}
+                    onYes={() => void act.run(async () => setReset({ parentId: p.parentId, password: await server.post<TemporaryPassword>(`${path}/reset-password`) }))} />
+                ) : null}
                 {leads ? (
                   <Opener label={`Change ${p.fullName}`}>{() => (
                     <>

@@ -44,6 +44,12 @@ export interface SchoolSession {
   roles: Role[]
 }
 
+/** Somebody signed in with a password the school gave them, and must choose their own before going on. */
+export interface NewPasswordRequest {
+  save(password: string): Promise<void>
+  cancel(): void
+}
+
 /** The rest of the backend, for people who are signed in. */
 export interface Server {
   get<T>(path: string): Promise<T>
@@ -60,6 +66,8 @@ export interface Server {
   acceptInvite(code: string, phone: string, password: string): Promise<SchoolSession>
   changePassword(currentPassword: string, newPassword: string): Promise<void>
   signOut(): Promise<void>
+  /** Shows the page that asks for a new password. Null takes it away. Signing in waits for it. */
+  onNewPassword(show: (request: NewPasswordRequest | null) => void): () => void
   /** Calls back when the login has ended and cannot be renewed. Returns a function that stops it. */
   onSignedOut(listener: () => void): () => void
 }

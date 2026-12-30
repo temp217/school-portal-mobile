@@ -38,12 +38,12 @@ accept the invite in Swagger. Then sign in here with the phone number and the pa
 | Who | Pages |
 |---|---|
 | Everybody | Accept an invite, notices, my account |
-| Proprietor and head | Terms, classes and their teachers, staff, history, gate record. Look at pupils, scores and results |
-| Proprietor only | School details, logo and colours, inviting staff |
-| Head only | Subjects, the subjects of each class, moving pupils, marking them as left. Approve, release and reopen results |
+| Proprietor and head | Terms, classes and their teachers, staff, grades (the head changes them), history, gate record. Look at pupils, scores and results |
+| Proprietor only | School details, logo and colours, the report card template, inviting staff and resetting their passwords |
+| Head only | Subjects, the subjects of each class, moving pupils, marking them as left. Approve, release and reopen results, moving classes up in a new school year |
 | Head and office | Notices to the whole school |
 | Office and gate | Scan ID cards in and out |
-| Class teacher | Picking pupils for the term, adding new ones, parents, photos, ID cards, register, scores, results, Excel templates |
+| Class teacher | Picking pupils for the term, adding new ones, parents and their passwords, photos, ID cards, register, scores, results, Excel templates |
 | Subject teacher | Scores for their own subject |
 | Parent | Their children, with the main photo as the background, alerts, answers to notices |
 
@@ -77,5 +77,6 @@ The code is ready, but it needs accounts that only the owner can make. Until the
 
 - Push alerts in browsers. Parents read them on the Alerts page there.
 - Asking parents for consent. The backend has `POST /students/{id}/consent` ready.
-- "Forgot password". The backend has no SMS.
+- Resetting a forgotten password alone, by SMS or email. Now the class teacher does it for parents, the proprietor
+  for staff, and the platform owner for proprietors, with a command on the backend.
 - Store builds.

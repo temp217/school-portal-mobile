@@ -4,6 +4,7 @@ import { server } from '../../../src/api'
 import type { Calculated, TermResult } from '../../../src/api/models'
 import { useAction, useLoad } from '../../../src/data'
 import { Card, Confirm, Note, Page, Show } from '../../../src/kit'
+import { useGrading } from '../../../src/grading'
 import { useClass } from '../../../src/school-class'
 import { ResultCard } from '../../../src/scores'
 import { useWho } from '../../../src/session'
@@ -15,6 +16,7 @@ export default function Results() {
   const router = useRouter()
   const results = useLoad<TermResult[]>(`/classes/${classId}/results`)
   const [missing, setMissing] = useState<Calculated['missing']>([])
+  const grading = useGrading().data
   const act = useAction()
   const step = (action: string, done: string) => act.run(async () => {
     await server.post(`/classes/${classId}/results/${action}`)
@@ -35,7 +37,7 @@ export default function Results() {
         return (
           <>
             <P>{list.length ? state : 'No results yet. Teachers enter exam scores first.'}</P>
-            <Soft>Tests count for 40 and the exam for 60.</Soft>
+            {grading ? <Soft>Tests count for {grading.testPart} and the exam for {grading.examPart}. {grading.grades.map((g) => `${g.grade} from ${g.from}`).join(', ')}.</Soft> : null}
             {marks && !approved ? <Button label="Enter exam scores" onPress={() => router.push(`/classes/${classId}/exams`)} /> : null}
             {leads && !approved ? <Button quiet label={act.busy ? 'Working…' : 'Work out the results'} disabled={act.busy} onPress={() => void calculate()} /> : null}
             {missing.length && !approved ? <Card><P style={{ fontWeight: '700' }}>Exam scores still missing</P>{missing.map((m, i) => <Soft key={i}>{m.studentName}: {m.subject}</Soft>)}</Card> : null}

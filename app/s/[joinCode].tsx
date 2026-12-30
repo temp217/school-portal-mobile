@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { api, isDemo } from '../../src/api'
 import { ApiError, type SchoolBranding } from '../../src/api/types'
+import { ForgotPassword } from '../../src/kit'
 import { useSession } from '../../src/session'
 import { Branded } from '../../src/theme/Branded'
 import { BarLink, BarTitle, Button, Crest, ErrorText, Field, H1, P, Screen, Soft } from '../../src/ui'
@@ -75,7 +76,7 @@ export default function SignIn() {
         <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" onSubmitEditing={() => void submit()} />
         <ErrorText>{error}</ErrorText>
         <Button label={busy ? 'Signing in…' : 'Sign in'} disabled={busy} onPress={() => void submit()} />
-        {isDemo ? null : <Button quiet label="I have an invite code" onPress={() => router.push('/invite')} />}
+        {isDemo ? null : <><ForgotPassword /><Button quiet label="I have an invite code" onPress={() => router.push('/invite')} /></>}
         {isDemo ? <Soft>Demo: any phone and made-up password will work. Do not use a real one.</Soft> : null}
       </Screen>
     </Branded>

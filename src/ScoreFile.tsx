@@ -4,6 +4,7 @@ import type { ScorePreview } from './api/models'
 import { useBack } from './back'
 import { useAction } from './data'
 import { pickExcel, saveExcel, type Upload } from './files'
+import { useGrading } from './grading'
 import { Card, Confirm, Line, Note, Page } from './kit'
 import { useClass } from './school-class'
 import { toNumber } from './scores'
@@ -15,11 +16,10 @@ const PROBLEMS: Record<string, string> = {
   WrongColumns: 'This is not the right template. Download it from this page',
   UnknownName: 'No pupil with this name in the class', RepeatedName: 'This pupil is there twice', MissingScore: 'No score',
   NotANumber: 'The score is not a number', BelowZero: 'The score is below zero', AboveMaximum: 'The score is above the highest possible',
-  CommentTooLong: 'The comment is too long',
+  CommentTooLong: 'The comment is too long', WrongRating: 'A behaviour rating must be 1, 2, 3, 4 or 5',
 }
 
 type Kind = 'test' | 'exam'
-const EXAM_MAX = 60
 
 /** The template of one class: a sheet for each of its subjects, with its pupils down the first column. */
 export function TemplateButton({ classId, name, kind }: { classId: string; name: string; kind: Kind }) {
@@ -37,7 +37,8 @@ export function TemplateButton({ classId, name, kind }: { classId: string; name:
 
 /** Uploads a filled template, for a test or for the exam. Nothing is saved before the teacher sees what is in it. */
 export function ScoreFile({ kind }: { kind: Kind }) {
-  const { classId, name } = useClass()
+  const { classId, name, leads } = useClass()
+  const examMax = useGrading().data?.examPart
   const [title, setTitle] = useState('')
   const [max, setMax] = useState('20')
   const [file, setFile] = useState<Upload | null>(null)
@@ -46,6 +47,8 @@ export function ScoreFile({ kind }: { kind: Kind }) {
   const back = useBack(`/classes/${classId}/${kind === 'exam' ? 'exams' : 'tests'}`)
 
   const isExam = kind === 'exam'
+  const notes = preview?.notes
+  const notesReady = notes?.rows.filter((r) => !r.problem).length ?? 0
   const url = `/classes/${classId}/${isExam ? 'exam' : 'score'}-uploads`
 
   const form = (confirmCode?: string) => {
@@ -74,8 +77,9 @@ export function ScoreFile({ kind }: { kind: Kind }) {
       <Card>
         <H2>1. Get the template</H2>
         <P>It is made for {name}: one sheet for each subject, with the names of the pupils already in column A.</P>
-        <P>{isExam ? `The test scores so far are filled in, in grey. Type the exam scores, out of ${EXAM_MAX}, in the column "Exam score" and save the file.` : 'Type the scores in column B and save the file.'}</P>
+        <P>{isExam ? `The test scores so far are filled in, in grey. Type the exam scores${examMax ? `, out of ${examMax},` : ''} in the column "Exam score" and save the file.` : 'Type the scores in column B and save the file.'}</P>
         {isExam ? <Soft>Changing a test score in this file does nothing. Correct it on the Test scores page.</Soft> : null}
+        {isExam && leads ? <P>On the last sheet, "Comments and behaviour", write your comment for each pupil and rate their behaviour from 1 to 5. The report card is then complete, except for the head's comment.</P> : null}
         <TemplateButton classId={classId} name={name} kind={kind} />
       </Card>
       <Card>
@@ -101,9 +105,11 @@ export function ScoreFile({ kind }: { kind: Kind }) {
           {preview.sheets.flatMap((sheet, i) => sheet.rows.filter((r) => r.problem).map((r) => (
             <Soft key={`${i}-${r.row}`}>{sheet.sheetName}, row {r.row}, {r.name || 'no name'}: {PROBLEMS[r.problem!] ?? r.problem}</Soft>
           )))}
+          {notes ? <Line title="Comments and behaviour" detail={notes.problem ? `Skipped: ${notes.problem === 'NotYourSubject' ? 'Only the class teacher fills this in' : PROBLEMS[notes.problem] ?? notes.problem}` : `${notesReady} ${notesReady === 1 ? 'pupil' : 'pupils'} ready`} /> : null}
+          {notes?.rows.filter((r) => r.problem).map((r) => <Soft key={`n${r.row}`}>Comments and behaviour, row {r.row}, {r.name || 'no name'}: {PROBLEMS[r.problem!] ?? r.problem}</Soft>)}
           {preview.missingPupils.length ? <Soft>Not in the file: {preview.missingPupils.map((p) => `${p.studentName} (${p.sheetName})`).join(', ')}</Soft> : null}
-          {preview.rowsToSave > 0
-            ? <Confirm label="Save these scores" yes="Yes, save them" question={isExam ? 'Exam scores that are there already are changed. Parents see them when the head releases the results.' : 'The parents of these pupils will be told the scores.'} disabled={act.busy} onYes={() => void save()} />
+          {preview.rowsToSave + notesReady > 0
+            ? <Confirm label={isExam && notesReady ? 'Save scores and comments' : 'Save these scores'} yes="Yes, save them" question={isExam ? 'Exam scores and comments that are there already are changed. Parents see them when the head releases the results.' : 'The parents of these pupils will be told the scores.'} disabled={act.busy} onYes={() => void save()} />
             : <P>There is nothing to save. Correct the file and choose it again.</P>}
         </Card>
       ) : null}

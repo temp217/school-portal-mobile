@@ -2,14 +2,14 @@ import { Platform } from 'react-native'
 import { PORTAL } from '../theme/Branded'
 import type { Me, Membership } from './models'
 import { readLogin, saveLogin, type SavedLogin } from './saved-login'
-import { ApiError, type Api, type School, type SchoolBranding, type SchoolSession, type Server } from './types'
+import { ApiError, type Api, type NewPasswordRequest, type School, type SchoolBranding, type SchoolSession, type Server } from './types'
 
 /** The backend keeps five colours. This app uses two of them, and works out the rest. */
 interface BackendTheme { primary: string; secondary: string; accent: string; background: string; text: string }
 type WithTheme<T> = Omit<T, 'theme'> & { theme: BackendTheme | null }
 type BackendSchool = Omit<WithTheme<School>, 'address'> & { address: string | null }
 
-interface Login extends SavedLogin { schools: Membership[] }
+interface Login extends SavedLogin { schools: Membership[]; mustChangePassword: boolean }
 interface Answer<T> { message?: string; data: T; errors?: Record<string, string[]> }
 
 /** Talks to the .NET backend. Every answer is { status, message, data }. */
@@ -17,6 +17,7 @@ export function createHttpApi(baseUrl: string): Api & Server {
   let login: SavedLogin | null = null
   let refreshing: Promise<void> | null = null
   const listeners = new Set<() => void>()
+  let showNewPassword: (request: NewPasswordRequest | null) => void = () => {}
 
   /** Every change of login goes through here, so the saved one is never an old one. */
   function keep(next: SavedLogin | null) {
@@ -86,6 +87,33 @@ export function createHttpApi(baseUrl: string): Api & Server {
   }
   const send = async <T,>(method: string, path: string, body?: unknown) => read<T>(await callSignedIn(method, path, body))
 
+  /** Keeps the login. After a password from the school, it first waits until the person has chosen their own. */
+  async function begin(found: Login, password: string): Promise<Login> {
+    if (!found.mustChangePassword) {
+      await keep(found)
+      return found
+    }
+    // This login is not saved: it opens nothing, and after a reload people sign in again.
+    try {
+      const changed = await new Promise<Login>((resolve, reject) => showNewPassword({
+        async save(newPassword) {
+          try {
+            resolve(await request<Login>('POST', '/auth/change-password', { currentPassword: password, newPassword }, found.accessToken))
+          } catch (problem) {
+            // The time to choose one has passed. Other problems are shown there, to try again.
+            if (problem instanceof ApiError && problem.status === 401) reject(new ApiError('Sign in again.', 401))
+            else throw problem
+          }
+        },
+        cancel: () => reject(new ApiError('Choose your own password to go on.', 0)),
+      }))
+      await keep(changed)
+      return changed
+    } finally {
+      showNewPassword(null)
+    }
+  }
+
   async function enterSchool(schoolId: string): Promise<SchoolSession> {
     if (login?.currentSchoolId !== schoolId) await keep(await send<Login>('POST', '/auth/choose-school', { schoolId }))
     const [school, me] = await Promise.all([send<BackendSchool>('GET', '/school'), send<Me>('GET', '/auth/me')])
@@ -121,7 +149,7 @@ export function createHttpApi(baseUrl: string): Api & Server {
         request('POST', '/auth/logout', undefined, found.accessToken).catch(() => {})
         throw new ApiError(`This phone number has no account at ${school.name}.`, 403)
       }
-      await keep(found)
+      await begin(found, password)
       return enterSchool(school.id)
     },
 
@@ -145,13 +173,14 @@ export function createHttpApi(baseUrl: string): Api & Server {
     },
     async signInAnywhere(phone, password) {
       const found = await request<Login>('POST', '/auth/login', { phone: cleanPhone(phone), password })
-      await keep(found)
-      return found.schools
+      return (await begin(found, password)).schools
     },
     async acceptInvite(code, phone, password) {
       const found = await request<Login>('POST', '/auth/accept-invite', { code: code.trim().toUpperCase(), phone: cleanPhone(phone), password })
-      await keep(found)
-      return enterSchool(found.currentSchoolId!)
+      const { currentSchoolId, schools } = await begin(found, password)
+      const schoolId = currentSchoolId ?? schools[0]?.schoolId
+      if (!schoolId) throw new ApiError('Your invite is accepted. Sign in now.', 0)
+      return enterSchool(schoolId)
     },
     async changePassword(currentPassword, newPassword) {
       await keep(await send<Login>('POST', '/auth/change-password', { currentPassword, newPassword }))
@@ -160,6 +189,10 @@ export function createHttpApi(baseUrl: string): Api & Server {
       // Leave this phone even with no network. The login then ends by itself.
       await send('POST', '/auth/logout').catch(() => {})
       await keep(null)
+    },
+    onNewPassword(show) {
+      showNewPassword = show
+      return () => { showNewPassword = () => {} }
     },
     onSignedOut(listener) {
       listeners.add(listener)

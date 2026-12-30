@@ -6,7 +6,7 @@ import { api, isDemo, server } from '../src/api'
 import type { Membership } from '../src/api/models'
 import type { SchoolBranding } from '../src/api/types'
 import { useAction } from '../src/data'
-import { Line, Note, PhoneField } from '../src/kit'
+import { ForgotPassword, Line, Note, PhoneField } from '../src/kit'
 import { useSession } from '../src/session'
 import { Branded } from '../src/theme/Branded'
 import { BarTitle, Button, Crest, ErrorText, Field, H1, P, Screen, Soft } from '../src/ui'
@@ -76,6 +76,7 @@ function SignIn({ plain }: { plain: boolean }) {
             <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" maxLength={100} returnKeyType="go" onSubmitEditing={signIn} />
             <Note of={act} />
             <Button label={act.busy ? 'Signing in…' : 'Sign in'} disabled={act.busy} onPress={signIn} />
+            <ForgotPassword />
             <Soft>New here? Use the invite code your school gave you.</Soft>
             <Button quiet label="I have an invite code" onPress={() => router.push('/invite')} />
           </>

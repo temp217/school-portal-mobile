@@ -1,23 +1,30 @@
 import { Platform } from 'react-native'
 import { PORTAL } from '../theme/Branded'
-import { ApiError, type Api, type LogoFile, type School, type SchoolBranding, type SchoolSession } from './types'
+import type { Me, Membership } from './models'
+import { readLogin, saveLogin, type SavedLogin } from './saved-login'
+import { ApiError, type Api, type School, type SchoolBranding, type SchoolSession, type Server } from './types'
 
 /** The backend keeps five colours. This app uses two of them, and works out the rest. */
 interface BackendTheme { primary: string; secondary: string; accent: string; background: string; text: string }
 type WithTheme<T> = Omit<T, 'theme'> & { theme: BackendTheme | null }
 type BackendSchool = Omit<WithTheme<School>, 'address'> & { address: string | null }
 
-interface Membership { schoolId: string; name: string; roles: string[] }
-interface Login { accessToken: string; refreshToken: string; currentSchoolId: string | null; schools: Membership[] }
+interface Login extends SavedLogin { schools: Membership[] }
 interface Answer<T> { message?: string; data: T; errors?: Record<string, string[]> }
 
 /** Talks to the .NET backend. Every answer is { status, message, data }. */
-export function createHttpApi(baseUrl: string): Api {
-  // Kept in memory only. The refresh token will go in the phone's secure storage.
-  let login: Login | null = null
+export function createHttpApi(baseUrl: string): Api & Server {
+  let login: SavedLogin | null = null
   let refreshing: Promise<void> | null = null
+  const listeners = new Set<() => void>()
 
-  async function request<T>(method: string, path: string, body?: unknown, token?: string): Promise<T> {
+  /** Every change of login goes through here, so the saved one is never an old one. */
+  function keep(next: SavedLogin | null) {
+    login = next
+    return saveLogin(next)
+  }
+
+  async function call(method: string, path: string, body?: unknown, token?: string): Promise<Response> {
     const isForm = body instanceof FormData
     let response: Response
     try {
@@ -32,21 +39,30 @@ export function createHttpApi(baseUrl: string): Api {
     } catch {
       throw new ApiError('Could not reach the server. Check your internet and try again.', 0)
     }
-    const answer: Answer<T> | null = await response.json().catch(() => null)
-    if (!response.ok || !answer) {
-      const field = Object.values(answer?.errors ?? {})[0]?.[0]
-      throw new ApiError(field ?? answer?.message ?? 'Something went wrong. Try again.', response.status)
-    }
-    return answer.data
+    if (response.ok) return response
+    const problem: Answer<null> | null = await response.json().catch(() => null)
+    const field = Object.values(problem?.errors ?? {})[0]?.[0]
+    throw new ApiError(field ?? problem?.message ?? 'Something went wrong. Try again.', response.status)
   }
 
+  async function read<T>(response: Response): Promise<T> {
+    const answer: Answer<T> | null = await response.json().catch(() => null)
+    if (!answer) throw new ApiError('Something went wrong. Try again.', response.status)
+    return answer.data
+  }
+  const request = async <T,>(method: string, path: string, body?: unknown, token?: string) =>
+    read<T>(await call(method, path, body, token))
+
   /** A refresh token works once, and using it twice ends the login. So everybody waits for the same refresh. */
-  function refresh(old: Login) {
+  function refresh(old: SavedLogin) {
     refreshing ??= request<Login>('POST', '/auth/refresh', { refreshToken: old.refreshToken })
       .then(
-        (next) => { if (login === old) login = next },
+        async (next) => { if (login === old) await keep(next) },
         (problem: ApiError) => {
-          if (problem.status === 401 && login === old) login = null
+          if (problem.status === 401 && login === old) {
+            void keep(null)
+            listeners.forEach((tell) => tell())
+          }
           throw problem
         },
       )
@@ -55,30 +71,31 @@ export function createHttpApi(baseUrl: string): Api {
   }
 
   /** A request that needs a login. The access token lasts 15 minutes, so it is renewed when it ends. */
-  async function send<T>(method: string, path: string, body?: unknown): Promise<T> {
+  async function callSignedIn(method: string, path: string, body?: unknown): Promise<Response> {
     const used = login
     if (!used) throw new ApiError('Sign in first.', 401)
     try {
-      return await request<T>(method, path, body, used.accessToken)
+      return await call(method, path, body, used.accessToken)
     } catch (problem) {
       if (!(problem instanceof ApiError) || problem.status !== 401) throw problem
       // Another request may have renewed it already.
       if (login === used) await refresh(used)
       if (!login) throw new ApiError('Sign in again.', 401)
-      return request<T>(method, path, body, login.accessToken)
+      return call(method, path, body, login.accessToken)
     }
   }
+  const send = async <T,>(method: string, path: string, body?: unknown) => read<T>(await callSignedIn(method, path, body))
 
   async function enterSchool(schoolId: string): Promise<SchoolSession> {
-    if (login?.currentSchoolId !== schoolId) login = await send<Login>('POST', '/auth/choose-school', { schoolId })
-    const school = toSchool(await send<BackendSchool>('GET', '/school'))
-    const roles = login?.schools.find((s) => s.schoolId === schoolId)?.roles ?? []
-    return { school, canEditBranding: roles.includes('Proprietor') }
+    if (login?.currentSchoolId !== schoolId) await keep(await send<Login>('POST', '/auth/choose-school', { schoolId }))
+    const [school, me] = await Promise.all([send<BackendSchool>('GET', '/school'), send<Me>('GET', '/auth/me')])
+    const roles = me.schools.find((s) => s.schoolId === schoolId)?.roles ?? []
+    return { school: toSchool(school), userId: me.userId, fullName: me.fullName, roles }
   }
 
   return {
     async listMySchools() {
-      const me = await send<{ schools: Membership[] }>('GET', '/auth/me')
+      const me = await send<Me>('GET', '/auth/me')
       return me.schools.map((s) => ({ id: s.schoolId, name: s.name, joinCode: null, logoUrl: null, theme: null }))
     },
     createSchool: () => Promise.reject(new ApiError('Schools are added by the people who run School Portal.', 0)),
@@ -90,7 +107,7 @@ export function createHttpApi(baseUrl: string): Api {
     },
     async uploadLogo(_schoolId, logo) {
       const form = new FormData()
-      form.append('file', toUpload(logo), 'logo.png')
+      form.append('file', fromBase64(logo.base64, 'logo.png', 'image/png'), 'logo.png')
       return toSchool(await send<BackendSchool>('PUT', '/school/logo', form))
     },
     async getBranding(joinCode) {
@@ -98,17 +115,55 @@ export function createHttpApi(baseUrl: string): Api {
     },
     enterSchool,
     async signIn(school, phone, password) {
-      const found = await request<Login>('POST', '/auth/login', { phone: phone.replace(/[\s()-]/g, ''), password })
+      const found = await request<Login>('POST', '/auth/login', { phone: cleanPhone(phone), password })
       if (!found.schools.some((s) => s.schoolId === school.id)) {
         // End the login that was just made. If that fails, it still ends by itself.
         request('POST', '/auth/logout', undefined, found.accessToken).catch(() => {})
         throw new ApiError(`This phone number has no account at ${school.name}.`, 403)
       }
-      login = found
+      await keep(found)
       return enterSchool(school.id)
+    },
+
+    get: (path) => send('GET', path),
+    post: (path, body) => send('POST', path, body),
+    put: (path, body) => send('PUT', path, body),
+    del: (path) => send('DELETE', path),
+    download: async (path) => new Uint8Array(await (await callSignedIn('GET', path)).arrayBuffer()),
+    link: (path) => baseUrl + path,
+    async restore() {
+      login = await readLogin()
+      if (!login) return null
+      try {
+        if (login.currentSchoolId) return await enterSchool(login.currentSchoolId)
+      } catch (problem) {
+        // Only a clear no ends the login. With no network, it is kept for the next try.
+        if (!(problem instanceof ApiError) || (problem.status !== 401 && problem.status !== 403)) throw problem
+      }
+      await keep(null)
+      return null
+    },
+    async acceptInvite(code, phone, password) {
+      const found = await request<Login>('POST', '/auth/accept-invite', { code: code.trim().toUpperCase(), phone: cleanPhone(phone), password })
+      await keep(found)
+      return enterSchool(found.currentSchoolId!)
+    },
+    async changePassword(currentPassword, newPassword) {
+      await keep(await send<Login>('POST', '/auth/change-password', { currentPassword, newPassword }))
+    },
+    async signOut() {
+      // Leave this phone even with no network. The login then ends by itself.
+      await send('POST', '/auth/logout').catch(() => {})
+      await keep(null)
+    },
+    onSignedOut(listener) {
+      listeners.add(listener)
+      return () => { listeners.delete(listener) }
     },
   }
 }
+
+export const cleanPhone = (phone: string) => phone.replace(/[\s()-]/g, '')
 
 function withTheme<T>(found: WithTheme<T>) {
   const { primary, accent } = found.theme ?? PORTAL
@@ -116,9 +171,10 @@ function withTheme<T>(found: WithTheme<T>) {
 }
 const toSchool = (found: BackendSchool) => withTheme<School>({ ...found, address: found.address ?? '' })
 
-function toUpload({ base64 }: LogoFile): Blob {
+export function fromBase64(base64: string, name: string, type: string): Blob {
   const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
-  if (Platform.OS === 'web') return new Blob([bytes], { type: 'image/png' })
-  // On a phone, Expo's fetch cannot send a file by its uri. It reads anything that has bytes().
-  return { name: 'logo.png', type: 'image/png', bytes: async () => bytes } as unknown as Blob
+  return Platform.OS === 'web' ? new Blob([bytes], { type }) : toUpload(name, type, async () => bytes)
 }
+
+/** On a phone, Expo's fetch cannot send a file by its uri. It reads anything that has bytes(). */
+export const toUpload = (name: string, type: string, bytes: () => Promise<Uint8Array>) => ({ name, type, bytes }) as unknown as Blob

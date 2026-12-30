@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { useLocalSearchParams, useRouter } from 'expo-router'
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { api, isDemo } from '../src/api'
+import { useSession } from '../src/session'
 import { Branded } from '../src/theme/Branded'
 import { BarTitle, Button, ErrorText, Field, H1, P, Screen, Soft } from '../src/ui'
 
@@ -14,11 +15,13 @@ export default function FindSchool() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const router = useRouter()
+  const { session } = useSession()
+  const signedIn = session !== null && !isDemo
 
   useEffect(() => {
-    if (change) return
+    if (change || signedIn) return
     AsyncStorage.getItem(LAST_SCHOOL).then((last) => last && router.replace(`/s/${last}`), () => {})
-  }, [change, router])
+  }, [change, signedIn, router])
 
   const find = async () => {
     if (!code.trim()) return setError('Enter the code the school gave you.')
@@ -33,6 +36,8 @@ export default function FindSchool() {
     setBusy(false)
   }
 
+  if (signedIn && !change) return <Redirect href="/school" />
+
   return (
     <Branded>
       <Screen bar={<BarTitle>School portal</BarTitle>}>
@@ -41,7 +46,7 @@ export default function FindSchool() {
         <Field label="School code" value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} maxLength={12} returnKeyType="go" onSubmitEditing={() => void find()} />
         <ErrorText>{error}</ErrorText>
         <Button label={busy ? 'Looking…' : 'Continue'} disabled={busy} onPress={() => void find()} />
-        {isDemo ? <Button quiet label="I own a school" onPress={() => router.push('/owner')} /> : null}
+        {isDemo ? <Button quiet label="I own a school" onPress={() => router.push('/owner')} /> : <Button quiet label="I have an invite code" onPress={() => router.push('/invite')} />}
         {isDemo ? <Soft>Demo: everything is saved on this phone only. Add a school first, then use its code here.</Soft> : null}
       </Screen>
     </Branded>

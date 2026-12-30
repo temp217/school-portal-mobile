@@ -53,7 +53,7 @@ export function Field({ label, ...input }: TextInputProps & { label: string }) {
   return (
     <View style={{ gap: 6 }}>
       <Text style={s.label}>{label}</Text>
-      <TextInput accessibilityLabel={label} {...input} style={[s.input, input.style]} />
+      <TextInput accessibilityLabel={label} placeholderTextColor="#8a9892" {...input} style={[s.input, input.style]} />
     </View>
   )
 }

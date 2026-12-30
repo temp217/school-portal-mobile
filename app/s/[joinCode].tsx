@@ -75,6 +75,7 @@ export default function SignIn() {
         <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" onSubmitEditing={() => void submit()} />
         <ErrorText>{error}</ErrorText>
         <Button label={busy ? 'Signing in…' : 'Sign in'} disabled={busy} onPress={() => void submit()} />
+        {isDemo ? null : <Button quiet label="I have an invite code" onPress={() => router.push('/invite')} />}
         {isDemo ? <Soft>Demo: any phone and made-up password will work. Do not use a real one.</Soft> : null}
       </Screen>
     </Branded>

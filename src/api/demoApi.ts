@@ -1,8 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { randomUUID } from 'expo-crypto'
-import { ApiError, type Api, type School } from './types'
+import { ApiError, type Api, type School, type SchoolSession } from './types'
 
 const KEY = 'demo-schools'
+const owner: Omit<SchoolSession, 'school'> = { userId: 'demo', fullName: 'Demo owner', roles: ['Proprietor'] }
 
 /** Runs the whole flow on the phone, with no backend. */
 export function createDemoApi(): Api {
@@ -39,7 +40,7 @@ export function createDemoApi(): Api {
       const { id, name, joinCode, logoUrl, theme } = await byCode(code)
       return { id, name, joinCode, logoUrl, theme }
     },
-    enterSchool: async (id) => ({ school: await find((s) => s.id === id), canEditBranding: true }),
-    signIn: async ({ id }) => ({ school: await find((s) => s.id === id), canEditBranding: true }),
+    enterSchool: async (id) => ({ school: await find((s) => s.id === id), ...owner }),
+    signIn: async ({ id }) => ({ school: await find((s) => s.id === id), ...owner }),
   }
 }

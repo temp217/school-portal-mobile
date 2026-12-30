@@ -7,7 +7,9 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "ios": { "supportsTablet": true },
+    "ios": {
+      "supportsTablet": true
+    },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#123a30",
@@ -15,10 +17,36 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       }
     },
-    "web": { "output": "single", "favicon": "./assets/favicon.png" },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/favicon.png"
+    },
     "plugins": [
       "expo-router",
-      ["expo-image-picker", { "photosPermission": "Choose your school's logo from your photos.", "cameraPermission": false, "microphonePermission": false }]
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose the school's logo and pupils' photos.",
+          "cameraPermission": "Scan pupils' ID cards at the gate, and take pupils' photos.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Scan pupils' ID cards at the gate, and take pupils' photos.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      "expo-sharing",
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "default"
+        }
+      ]
     ]
   }
 }

@@ -1,41 +1,95 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { api } from '../src/api'
+import { api, isDemo } from '../src/api'
+import type { SchoolClass, StaffMember, Subject, Term } from '../src/api/models'
 import type { School } from '../src/api/types'
 import { LogoPicker, ThemePicker } from '../src/BrandingEditor'
-import { useSession } from '../src/session'
+import { useLoad } from '../src/data'
+import { Line } from '../src/kit'
+import { useSession, useWho } from '../src/session'
 import { Branded, useColours } from '../src/theme/Branded'
 import type { ReadyLogo } from '../src/theme/logo'
 import { BarLink, BarTitle, Button, Crest, ErrorText, H1, H2, P, Screen, Soft } from '../src/ui'
-
-const TODO = ['Set the current term', 'Add classes and subjects', 'Add teachers']
 
 export default function SchoolHome() {
   const { session, start } = useSession()
   const { logoFailed } = useLocalSearchParams<{ logoFailed?: string }>()
   const [editing, setEditing] = useState(false)
   const router = useRouter()
+  const who = useWho()
   if (!session) return <Redirect href="/" />
   const { school } = session
 
   return (
     <Branded school={school}>
-      <Screen bar={<><Crest {...school} size={40} /><BarTitle>{school.name}</BarTitle><BarLink label="My schools" onPress={() => router.replace('/owner')} /></>}>
-        <H1>Welcome</H1>
+      <Screen bar={<><Crest {...school} size={40} /><BarTitle>{school.name}</BarTitle>{isDemo ? <BarLink label="My schools" onPress={() => router.replace('/owner')} /> : <BarLink label="My account" onPress={() => router.push('/account')} />}</>}>
+        <H1>{isDemo ? 'Welcome' : `Welcome, ${session.fullName}`}</H1>
         {logoFailed ? <ErrorText>The school was created, but its logo did not upload. Add it again below.</ErrorText> : null}
-        <CodeCard code={school.joinCode} />
         {editing ? (
           <BrandingForm school={school} onChange={(next) => start({ ...session, school: next })} onClose={() => setEditing(false)} />
         ) : (
           <>
-            <H2>Next steps</H2>
-            {TODO.map((title) => <View key={title} style={s.todo}><P style={{ flex: 1, fontWeight: '700' }}>{title}</P><Soft>Not built yet</Soft></View>)}
-            {session.canEditBranding ? <Button quiet label="Change logo and colours" onPress={() => setEditing(true)} /> : null}
+            {who.manager ? <CodeCard code={school.joinCode} /> : null}
+            {isDemo ? <Soft>The demo shows only the logo and colours. The other pages need the School Portal server.</Soft> : <>{who.manager ? <NextSteps /> : null}<Menu /></>}
+            {who.proprietor ? <Button quiet label="Change logo and colours" onPress={() => setEditing(true)} /> : null}
           </>
         )}
       </Screen>
     </Branded>
+  )
+}
+
+/** Only the pages this person can use. */
+function Menu() {
+  const who = useWho()
+  const router = useRouter()
+  const items: [boolean, string, string, string][] = [
+    [who.parent, '/children', 'My children', 'Attendance, scores, results and photos'],
+    [who.parent, '/alerts', 'Alerts', 'Arrivals, absences, scores and results'],
+    [who.teacher || who.office, '/classes', who.office ? 'Classes' : 'My classes', 'Pupils, register, scores and results'],
+    [who.office, '/students', 'Pupils', 'Find a pupil by name or admission number'],
+    [who.staff, '/gate', 'Gate', who.gate ? 'Scan pupils in and out' : 'Who came in and went out'],
+    [true, '/notices', 'Notices', who.staff ? 'Read and send notices' : 'From the school'],
+    [who.teacher || who.proprietor, '/invites', 'Invites', who.proprietor ? 'Invite staff, and see every invite' : 'The parents you invited'],
+    [who.manager, '/staff', 'Staff', 'Everyone who works here'],
+    [who.manager, '/terms', 'Terms', 'Add a term, and choose the current one'],
+    [who.manager, '/subjects', 'Subjects', 'Add and rename subjects'],
+    [who.manager, '/history', 'History', 'Who changed scores, results and parent links'],
+    [who.proprietor, '/details', 'School details', 'Name and address'],
+  ]
+  return (
+    <View style={{ gap: 10 }}>
+      {items.filter(([show]) => show).map(([, path, title, detail]) => <Line key={path} title={title} detail={detail} onPress={() => router.push(path)} />)}
+    </View>
+  )
+}
+
+/** What a new school still needs. It goes away when everything is there. */
+function NextSteps() {
+  const router = useRouter()
+  const who = useWho()
+  const terms = useLoad<Term[]>('/terms').data
+  const subjects = useLoad<Subject[]>('/subjects').data
+  const classes = useLoad<SchoolClass[]>('/classes').data
+  const staff = useLoad<StaffMember[]>('/staff').data
+  if (!terms || !subjects || !classes || !staff) return null
+  const steps: [boolean, string, string][] = [
+    [terms.some((t) => t.isCurrent), '/terms', 'Set the current term'],
+    [subjects.length > 0, '/subjects', 'Add subjects'],
+    [classes.length > 0, '/classes', 'Add classes'],
+    // Only the proprietor can invite staff.
+    [!who.proprietor || staff.some((p) => p.role === 'Teacher'), '/invites', 'Invite teachers'],
+    [classes.length > 0 && classes.every((c) => c.teachers.some((t) => !t.subjectId)), '/classes', 'Give every class a class teacher'],
+  ]
+  const left = steps.filter(([done]) => !done)
+  if (!left.length) return null
+  return (
+    <View style={{ gap: 10 }}>
+      <H2>Next steps</H2>
+      {left.map(([, path, title]) => <Line key={title} title={title} onPress={() => router.push(path)} />)}
+      <H2>Everything else</H2>
+    </View>
   )
 }
 
@@ -84,5 +138,4 @@ function BrandingForm({ school, onChange, onClose }: { school: School; onChange:
 
 const s = StyleSheet.create({
   code: { borderRadius: 16, padding: 18, gap: 2 },
-  todo: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 12, backgroundColor: '#ffffffee' },
 })

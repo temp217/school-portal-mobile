@@ -1,23 +1,23 @@
-import { useFocusEffect, useRouter } from 'expo-router'
+import { Redirect, useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { api } from '../../src/api'
-import type { School } from '../../src/api/types'
+import { api, isDemo } from '../../src/api'
+import type { MySchool } from '../../src/api/types'
 import { useSession } from '../../src/session'
 import { Branded, useColours } from '../../src/theme/Branded'
 import { BarLink, BarTitle, Button, Crest, ErrorText, H1, H2, P, Screen, Soft } from '../../src/ui'
 
 export default function MySchools() {
-  const [schools, setSchools] = useState<School[] | null>(null)
+  const [schools, setSchools] = useState<MySchool[] | null>(null)
   const [error, setError] = useState('')
-  const { start } = useSession()
+  const { session, start } = useSession()
   const router = useRouter()
 
   useFocusEffect(useCallback(() => {
-    api.listMySchools().then(setSchools, (e: Error) => setError(e.message))
-  }, []))
+    if (isDemo || session) api.listMySchools().then(setSchools, (e: Error) => setError(e.message))
+  }, [session]))
 
-  const open = async (school: School) => {
+  const open = async (school: MySchool) => {
     try {
       start(await api.enterSchool(school.id))
       router.push('/school')
@@ -25,6 +25,9 @@ export default function MySchools() {
       setError((problem as Error).message)
     }
   }
+
+  // With the backend, an owner signs in with the school code like everybody else.
+  if (!isDemo && !session) return <Redirect href="/?change=1" />
 
   return (
     <Branded>
@@ -39,20 +42,20 @@ export default function MySchools() {
             <Branded school={school}><SchoolCard school={school} onOpen={() => void open(school)} /></Branded>
           </View>
         ))}
-        <Button label="Add a school" onPress={() => router.push('/owner/new')} />
+        {isDemo ? <Button label="Add a school" onPress={() => router.push('/owner/new')} /> : null}
       </Screen>
     </Branded>
   )
 }
 
-function SchoolCard({ school, onOpen }: { school: School; onOpen: () => void }) {
+function SchoolCard({ school, onOpen }: { school: MySchool; onOpen: () => void }) {
   const c = useColours()
   return (
     <>
       <View style={[s.top, { backgroundColor: c.brand }]}>
         <Crest {...school} /><H2 style={{ flex: 1, color: c.onBrand }}>{school.name}</H2>
       </View>
-      <View style={s.bottom}><P>School code {school.joinCode}</P><Button label="Open school" onPress={onOpen} /></View>
+      <View style={s.bottom}>{school.joinCode ? <P>School code {school.joinCode}</P> : null}<Button label="Open school" onPress={onOpen} /></View>
     </>
   )
 }

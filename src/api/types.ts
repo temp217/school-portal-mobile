@@ -16,7 +16,16 @@ export interface School {
 }
 
 /** What anyone may see before signing in. Nothing private belongs here. */
-export type SchoolBranding = Pick<School, 'name' | 'joinCode' | 'logoUrl' | 'theme'>
+export type SchoolBranding = Pick<School, 'id' | 'name' | 'joinCode' | 'logoUrl' | 'theme'>
+
+/** A school in the owner's list. The backend gives the rest only after entering the school. */
+export interface MySchool {
+  id: string
+  name: string
+  joinCode: string | null
+  logoUrl: string | null
+  theme: SchoolTheme | null
+}
 
 export interface NewSchool {
   name: string
@@ -27,6 +36,8 @@ export interface NewSchool {
 /** The backend decides which school this is, from the token. */
 export interface SchoolSession {
   school: School
+  /** Only the proprietor may. The backend checks this too. */
+  canEditBranding: boolean
 }
 
 /** A picture ready to upload, already shrunk to a small PNG. */
@@ -36,14 +47,15 @@ export interface LogoFile {
 }
 
 export interface Api {
-  listMySchools(): Promise<School[]>
+  listMySchools(): Promise<MySchool[]>
+  /** Demo only. With the backend, a school is made by a command on the server. */
   createSchool(school: NewSchool): Promise<School>
   updateTheme(schoolId: string, theme: SchoolTheme): Promise<School>
   uploadLogo(schoolId: string, logo: LogoFile): Promise<School>
   getBranding(joinCode: string): Promise<SchoolBranding>
   /** Swaps the owner's token for one tied to this school. */
   enterSchool(schoolId: string): Promise<SchoolSession>
-  signIn(joinCode: string, phone: string, password: string): Promise<SchoolSession>
+  signIn(school: SchoolBranding, phone: string, password: string): Promise<SchoolSession>
 }
 
 export class ApiError extends Error {

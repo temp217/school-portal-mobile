@@ -55,7 +55,7 @@ export default function SignIn() {
     setBusy(true)
     setError('')
     try {
-      start(await api.signIn(joinCode, phone.trim(), password))
+      start(await api.signIn(school, phone.trim(), password))
       setPassword('')
       router.replace('/school')
     } catch (problem) {
@@ -71,7 +71,7 @@ export default function SignIn() {
           <Crest {...school} size={112} />
           <H1 style={{ textAlign: 'center' }}>{school.name}</H1>
         </View>
-        <Field label="Phone number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" textContentType="username" />
+        <Field label="Phone number" value={phone} onChangeText={setPhone} placeholder="+2348012345678" keyboardType="phone-pad" autoComplete="tel" textContentType="username" />
         <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" onSubmitEditing={() => void submit()} />
         <ErrorText>{error}</ErrorText>
         <Button label={busy ? 'Signing in…' : 'Sign in'} disabled={busy} onPress={() => void submit()} />

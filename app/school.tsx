@@ -26,12 +26,12 @@ export default function SchoolHome() {
         {logoFailed ? <ErrorText>The school was created, but its logo did not upload. Add it again below.</ErrorText> : null}
         <CodeCard code={school.joinCode} />
         {editing ? (
-          <BrandingForm school={school} onChange={(next) => start({ school: next })} onClose={() => setEditing(false)} />
+          <BrandingForm school={school} onChange={(next) => start({ ...session, school: next })} onClose={() => setEditing(false)} />
         ) : (
           <>
             <H2>Next steps</H2>
             {TODO.map((title) => <View key={title} style={s.todo}><P style={{ flex: 1, fontWeight: '700' }}>{title}</P><Soft>Not built yet</Soft></View>)}
-            <Button quiet label="Change logo and colours" onPress={() => setEditing(true)} />
+            {session.canEditBranding ? <Button quiet label="Change logo and colours" onPress={() => setEditing(true)} /> : null}
           </>
         )}
       </Screen>

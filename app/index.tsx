@@ -41,7 +41,7 @@ export default function FindSchool() {
         <Field label="School code" value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} maxLength={12} returnKeyType="go" onSubmitEditing={() => void find()} />
         <ErrorText>{error}</ErrorText>
         <Button label={busy ? 'Looking…' : 'Continue'} disabled={busy} onPress={() => void find()} />
-        <Button quiet label="I own a school" onPress={() => router.push('/owner')} />
+        {isDemo ? <Button quiet label="I own a school" onPress={() => router.push('/owner')} /> : null}
         {isDemo ? <Soft>Demo: everything is saved on this phone only. Add a school first, then use its code here.</Soft> : null}
       </Screen>
     </Branded>

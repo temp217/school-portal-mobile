@@ -1,6 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react'
 import { Image, StyleSheet, View } from 'react-native'
-import type { SchoolBranding, SchoolTheme } from '../api/types'
+import type { SchoolTheme } from '../api/types'
 import { themeVariables } from './colour'
 
 function toPalette(theme: SchoolTheme) {
@@ -17,7 +17,7 @@ const Context = createContext(toPalette(PORTAL))
 export const useColours = () => useContext(Context)
 
 /** Everything inside uses this school's colours, with its logo faint in the background. */
-export function Branded({ school, children }: { school?: Pick<SchoolBranding, 'logoUrl' | 'theme'>; children: ReactNode }) {
+export function Branded({ school, children }: { school?: { logoUrl: string | null; theme: SchoolTheme | null }; children: ReactNode }) {
   const colours = toPalette(school?.theme ?? PORTAL)
   return (
     <Context value={colours}>

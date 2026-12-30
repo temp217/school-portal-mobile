@@ -1,7 +1,7 @@
-import { useRouter } from 'expo-router'
+import { Redirect, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { api } from '../../src/api'
+import { api, isDemo } from '../../src/api'
 import type { SchoolTheme } from '../../src/api/types'
 import { LogoPicker, ThemePicker } from '../../src/BrandingEditor'
 import { useSession } from '../../src/session'
@@ -41,6 +41,9 @@ export default function AddSchool() {
       setSaving(false)
     }
   }
+
+  // With the backend, a school is made by a command on the server.
+  if (!isDemo) return <Redirect href="/" />
 
   return (
     // The last step wears the school's own colours, so the owner sees them on the real page.

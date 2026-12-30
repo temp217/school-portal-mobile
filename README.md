@@ -16,11 +16,15 @@ It starts on demo data saved on the phone. To use the .NET API, copy `.env.examp
 your computer's Wi-Fi address, and restart. The API must also listen on that address, not only on localhost:
 `dotnet run --project src/SchoolPortal.Api --urls http://0.0.0.0:5080` (development only).
 
+With the API, schools are not added in the app. Make one with the backend's `create-school` command and
+accept the invite in Swagger. Then sign in here with the school code, the phone number and the password.
+
 `npm run check` checks the types.
 
 ## How it fits with the web app
 
-- Same backend routes. They are listed in the web app's README.md.
+- Same backend. See the routes at http://localhost:5080/swagger while the API runs.
+- In a browser, the API must allow the page's address. In development it allows http://localhost:8081.
 - `src/theme/colour.ts` is a copy of the web app's file. Change both together.
 - `<Branded school={...}>` gives everything inside it the school's colours and faint logo. Read the
   colours with `useColours()`, and never write a school colour into a page.
@@ -28,6 +32,6 @@ your computer's Wi-Fi address, and restart. The API must also listen on that add
 
 ## Not built yet
 
-- Owner sign-up and sign-in, and staying signed in after the app closes.
+- Accepting an invite in the app, and staying signed in after the app closes.
 - The parent, teacher and gate pages, push alerts, and card scanning.
 - The app icon and store builds.

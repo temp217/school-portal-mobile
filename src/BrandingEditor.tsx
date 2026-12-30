@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import type { SchoolTheme } from './api/types'
-import { isHex, PRESETS } from './theme/colour'
+import { ColourPicker } from './ColourPicker'
+import { PRESETS } from './theme/colour'
 import { pickLogo, type ReadyLogo } from './theme/logo'
-import { Button, ErrorText, Field, P, Soft } from './ui'
+import { Button, ErrorText, P, Soft } from './ui'
 
 export function LogoPicker({ url, onReady }: { url: string | null; onReady: (logo: ReadyLogo) => void }) {
   const [error, setError] = useState('')
@@ -48,27 +49,11 @@ export function ThemePicker({ value, fromLogo, onChange }: {
           )
         })}
       </View>
-      <P>Or type your own colour codes:</P>
+      <P>Or choose your own colours:</P>
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <Hex label="Main colour" value={value.primary} onChange={(primary) => onChange({ ...value, primary })} />
-        <Hex label="Second colour" value={value.accent} onChange={(accent) => onChange({ ...value, accent })} />
+        <ColourPicker label="Main colour" value={value.primary} onChange={(primary) => onChange({ ...value, primary })} />
+        <ColourPicker label="Second colour" value={value.accent} onChange={(accent) => onChange({ ...value, accent })} />
       </View>
-    </View>
-  )
-}
-
-function Hex({ label, value, onChange }: { label: string; value: string; onChange: (hex: string) => void }) {
-  // While someone types, keep their unfinished text. Otherwise show the real colour.
-  const [draft, setDraft] = useState<string | null>(null)
-  const type = (text: string) => {
-    setDraft(text)
-    const hex = (text.startsWith('#') ? text : `#${text}`).toLowerCase()
-    if (isHex(hex)) onChange(hex)
-  }
-  return (
-    <View style={{ flex: 1 }}>
-      <Field label={label} value={draft ?? value} maxLength={7} autoCapitalize="none" autoCorrect={false}
-        onChangeText={type} onBlur={() => setDraft(null)} style={{ borderLeftWidth: 18, borderLeftColor: value }} />
     </View>
   )
 }

@@ -36,10 +36,10 @@ export function createDemoApi(): Api {
     updateTheme: (id, theme) => change(id, { theme }),
     uploadLogo: (id, logo) => change(id, { logoUrl: `data:image/png;base64,${logo.base64}` }),
     async getBranding(code) {
-      const { name, joinCode, logoUrl, theme } = await byCode(code)
-      return { name, joinCode, logoUrl, theme }
+      const { id, name, joinCode, logoUrl, theme } = await byCode(code)
+      return { id, name, joinCode, logoUrl, theme }
     },
-    enterSchool: async (id) => ({ school: await find((s) => s.id === id) }),
-    signIn: async (code) => ({ school: await byCode(code) }),
+    enterSchool: async (id) => ({ school: await find((s) => s.id === id), canEditBranding: true }),
+    signIn: async ({ id }) => ({ school: await find((s) => s.id === id), canEditBranding: true }),
   }
 }

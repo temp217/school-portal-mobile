@@ -50,11 +50,11 @@ function Menu() {
     [who.teacher || who.office, '/classes', who.office ? 'Classes' : 'My classes', 'Pupils, register, scores and results'],
     [who.office, '/students', 'Pupils', 'Find a pupil by name or admission number'],
     [who.staff, '/gate', 'Gate', who.gate ? 'Scan pupils in and out' : 'Who came in and went out'],
-    [true, '/notices', 'Notices', who.staff ? 'Read and send notices' : 'From the school'],
+    [true, '/notices', 'Notices', who.desk || who.teacher ? 'Read and send notices' : 'From the school'],
     [who.teacher || who.proprietor, '/invites', 'Invites', who.proprietor ? 'Invite staff, and see every invite' : 'The parents you invited'],
     [who.manager, '/staff', 'Staff', 'Everyone who works here'],
     [who.manager, '/terms', 'Terms', 'Add a term, and choose the current one'],
-    [who.manager, '/subjects', 'Subjects', 'Add and rename subjects'],
+    [who.head, '/subjects', 'Subjects', 'Add and rename subjects'],
     [who.manager, '/history', 'History', 'Who changed scores, results and parent links'],
     [who.proprietor, '/details', 'School details', 'Name and address'],
   ]
@@ -76,11 +76,12 @@ function NextSteps() {
   if (!terms || !subjects || !classes || !staff) return null
   const steps: [boolean, string, string][] = [
     [terms.some((t) => t.isCurrent), '/terms', 'Set the current term'],
-    [subjects.length > 0, '/subjects', 'Add subjects'],
+    // Only the head adds subjects, and only the proprietor invites staff.
+    [!who.head || subjects.length > 0, '/subjects', 'Add subjects'],
     [classes.length > 0, '/classes', 'Add classes'],
-    // Only the proprietor can invite staff.
+    [!who.proprietor || staff.some((p) => p.role === 'Head'), '/invites', 'Invite the head, who adds the subjects'],
     [!who.proprietor || staff.some((p) => p.role === 'Teacher'), '/invites', 'Invite teachers'],
-    [classes.length > 0 && classes.every((c) => c.teachers.some((t) => !t.subjectId)), '/classes', 'Give every class a class teacher'],
+    [classes.length > 0 && classes.every((c) => c.teachers.some((t) => !t.subjectId)), '/classes', 'Give every class a class teacher for this term'],
   ]
   const left = steps.filter(([done]) => !done)
   if (!left.length) return null
@@ -99,7 +100,7 @@ function CodeCard({ code }: { code: string }) {
     <View style={[s.code, { backgroundColor: c.accent }]}>
       <P style={{ color: c.onAccent }}>School code</P>
       <H1 selectable style={{ color: c.onAccent, fontSize: 36, lineHeight: 42 }}>{code}</H1>
-      <P style={{ color: c.onAccent }}>Teachers and parents type this once to find the school.</P>
+      <P style={{ color: c.onAccent }}>Nobody needs it to sign in. It opens your school's own sign-in page.</P>
     </View>
   )
 }

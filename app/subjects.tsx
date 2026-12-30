@@ -15,7 +15,7 @@ export default function Subjects() {
     if (await add.run(async () => { await server.post('/subjects', { name: name.trim() }); await subjects.reload() }, `${name.trim()} was added.`)) setName('')
   }
   return (
-    <Page title="Subjects" roles={['Proprietor', 'Head']}>
+    <Page title="Subjects" roles={['Head']}>
       <Card>
         <Field label="New subject" value={name} onChangeText={setName} maxLength={31} returnKeyType="done" onSubmitEditing={() => void save()} />
         <Note of={add} />

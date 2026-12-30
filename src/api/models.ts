@@ -13,7 +13,8 @@ export interface Term { id: string; session: string; name: TermName; startsOn: s
 export interface Subject { id: string; name: string }
 /** subjectId is empty for the class teacher. */
 export interface ClassTeacher { id: string; teacherId: string; teacherName: string; subjectId: string | null; subjectName: string | null }
-export interface SchoolClass { id: string; name: string; arm: string; teachers: ClassTeacher[] }
+/** No subjects means that the class does every subject of the school. */
+export interface SchoolClass { id: string; name: string; arm: string; teachers: ClassTeacher[]; subjects: Subject[] }
 
 export interface StaffMember { memberId: string; userId: string; fullName: string; phone: string; role: Role }
 export interface AuditLog { id: string; at: string; userName: string | null; action: string; record: string; details: string | null }
@@ -27,6 +28,8 @@ export interface Student {
   id: string; admissionNo: string; firstName: string; lastName: string; dateOfBirth: string | null; gender: Gender | null
   status: 'Active' | 'Left'; classId: string | null; className: string | null; cardCode: string | null
 }
+/** A pupil with no class this term. */
+export interface UnplacedStudent { id: string; admissionNo: string; firstName: string; lastName: string; lastClassName: string | null; wasInThisClass: boolean }
 export interface Parent { parentId: string; fullName: string; phone: string; relationship: Relationship; canPickUp: boolean; consentAt: string | null }
 export interface Photo { id: string; link: string; caption: string | null; takenOn: string | null; isHidden: boolean; isMain: boolean }
 

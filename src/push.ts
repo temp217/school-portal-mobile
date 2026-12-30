@@ -10,10 +10,11 @@ const DEVICE = 'push-device'
 // "eas init" writes this in app.json. Without it, Expo cannot send to the app.
 const projectId: string | undefined = Constants.expoConfig?.extra?.eas?.projectId
 
-/** Alerts reach only the installed app: not browsers, and not Expo Go. */
-export const canPush = !isDemo && Platform.OS !== 'web' && !!projectId && Constants.executionEnvironment !== ExecutionEnvironment.StoreClient
+const inExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient
+/** Alerts do not reach browsers, or Expo Go on Android. Expo Go on an iPhone is good enough for a test. */
+export const canPush = !isDemo && Platform.OS !== 'web' && !!projectId && !(inExpoGo && Platform.OS === 'android')
 
-// Loaded only when it can work, because Expo Go complains about it.
+// Loaded only when it can work, because Expo Go on Android stops with an error.
 const load = () => import('expo-notifications')
 
 async function register() {

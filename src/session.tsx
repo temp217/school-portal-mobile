@@ -56,6 +56,8 @@ export function useWho() {
     proprietor: is('Proprietor'), head: is('Head'), teacher: is('Teacher'), parent: is('Parent'),
     manager: is('Proprietor', 'Head'),
     office: is('Proprietor', 'Head', 'Office'),
+    // The proprietor sees everything the office sees, but does not change pupils or write notices.
+    desk: is('Head', 'Office'),
     gate: is('Gate', 'Office'),
     staff: is('Proprietor', 'Head', 'Office', 'Teacher', 'Gate'),
   }

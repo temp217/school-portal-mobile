@@ -16,7 +16,7 @@ export default function Notices() {
   const classes = useLoad<SchoolClass[]>(who.office || who.teacher ? '/classes' : null).data ?? []
   const children = useLoad<Student[]>(who.parent ? '/my-children' : null).data ?? []
   const leads = (classId: string | null) => classes.some((c) => c.id === classId && c.teachers.some((t) => t.teacherId === who.userId && !t.subjectId))
-  const canSend = who.office || classes.some((c) => leads(c.id))
+  const canSend = who.desk || classes.some((c) => leads(c.id))
 
   return (
     <Page title="Notices">

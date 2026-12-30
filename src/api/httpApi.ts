@@ -143,6 +143,11 @@ export function createHttpApi(baseUrl: string): Api & Server {
       await keep(null)
       return null
     },
+    async signInAnywhere(phone, password) {
+      const found = await request<Login>('POST', '/auth/login', { phone: cleanPhone(phone), password })
+      await keep(found)
+      return found.schools
+    },
     async acceptInvite(code, phone, password) {
       const found = await request<Login>('POST', '/auth/accept-invite', { code: code.trim().toUpperCase(), phone: cleanPhone(phone), password })
       await keep(found)

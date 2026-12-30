@@ -1,8 +1,10 @@
+import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { server } from '../../../src/api'
 import type { Student, TermResult } from '../../../src/api/models'
 import { useAction, useLoad } from '../../../src/data'
 import { Choice, Note, Page, Show } from '../../../src/kit'
+import { TemplateButton } from '../../../src/ScoreFile'
 import { useClass } from '../../../src/school-class'
 import { ScoreList, scoreProblem, toNumber, type Entry } from '../../../src/scores'
 import { Button, P, Soft } from '../../../src/ui'
@@ -16,10 +18,14 @@ export default function ExamScores() {
   const [subjectId, setSubject] = useState<string | null>(null)
   const [changes, setChanges] = useState<Record<string, Entry>>({})
   const act = useAction()
+  const router = useRouter()
   const subject = subjects.find((x) => x.id === subjectId)
 
   return (
     <Page title={`Exam scores: ${name}`} roles={['Teacher']}>
+      <TemplateButton classId={classId} name={name} kind="exam" />
+      <Button quiet label="Upload the filled Excel file" onPress={() => router.push(`/classes/${classId}/exam-upload`)} />
+      <P>Or type the scores here, one subject at a time.</P>
       <Show from={pupils}>{(list) => (
         <Show from={results}>{(saved) => {
           const entries = Object.fromEntries(list.map((p) => {

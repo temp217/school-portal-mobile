@@ -47,6 +47,12 @@
           "defaultChannel": "default"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "a247021c-c5e1-4be0-8984-6efbd3983540"
+      }
+    },
+    "owner": "senty6501"
   }
 }

@@ -1,6 +1,7 @@
 import { Redirect, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
+import { useBack } from '../../src/back'
 import { api, isDemo } from '../../src/api'
 import type { SchoolTheme } from '../../src/api/types'
 import { LogoPicker, ThemePicker } from '../../src/BrandingEditor'
@@ -22,6 +23,7 @@ export default function AddSchool() {
   const [error, setError] = useState('')
   const { start } = useSession()
   const router = useRouter()
+  const back = useBack('/owner')
 
   const next = async () => {
     setError('')
@@ -48,7 +50,7 @@ export default function AddSchool() {
   return (
     // The last step wears the school's own colours, so the owner sees them on the real page.
     <Branded school={step === 2 ? { logoUrl: logo?.uri ?? null, theme } : undefined}>
-      <Screen bar={<>{step === 2 ? <Crest name={name} logoUrl={logo?.uri ?? null} size={40} /> : null}<BarTitle>{step === 2 ? name : 'Add a school'}</BarTitle><BarLink label="Cancel" onPress={() => router.back()} /></>}>
+      <Screen bar={<>{step === 2 ? <Crest name={name} logoUrl={logo?.uri ?? null} size={40} /> : null}<BarTitle>{step === 2 ? name : 'Add a school'}</BarTitle><BarLink label="Cancel" onPress={back} /></>}>
         <Soft>Step {step + 1} of 3</Soft>
         <H1>{STEPS[step]}</H1>
         {step === 0 ? (

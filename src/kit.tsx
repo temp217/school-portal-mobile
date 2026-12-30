@@ -1,27 +1,32 @@
 import { Redirect, useRouter } from 'expo-router'
 import { useState, type ReactNode } from 'react'
-import { Modal, Platform, Pressable, Share, StyleSheet, Text, View, type TextInputProps } from 'react-native'
+import { Modal, Platform, Pressable, Share, StyleSheet, Text, useWindowDimensions, View, type TextInputProps } from 'react-native'
 import { isDemo } from './api'
 import type { InviteCode, Role } from './api/models'
+import { useBack } from './back'
 import type { Action, Loaded } from './data'
 import { dayText, momentText, MONTHS, today, weeksOf } from './dates'
 import { useSession } from './session'
 import { Branded, useColours } from './theme/Branded'
-import { BarLink, BarTitle, Button, ErrorText, Field, H1, H2, P, Screen, Soft } from './ui'
+import { BarButton, BarTitle, Button, ErrorText, Field, H1, H2, P, Screen, Soft } from './ui'
 
-/** A page for people who are signed in, in their school's colours. roles only hides it: the backend decides. */
-export function Page({ title, roles, children }: { title: string; roles?: Role[]; children: ReactNode }) {
+/** A page for people who are signed in, in their school's colours. roles only hides it: the backend decides.
+ * With a photo as the background, the page is a sheet that scrolls over it, so the words can always be read. */
+export function Page({ title, roles, photo, children }: { title: string; roles?: Role[]; photo?: string; children: ReactNode }) {
   const { session } = useSession()
   const router = useRouter()
+  const back = useBack('/school')
+  const { height } = useWindowDimensions()
   if (isDemo) return <Redirect href="/school" />
   if (!session) return <Redirect href="/" />
   const allowed = !roles || roles.some((role) => session.roles.includes(role))
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/school'))
   return (
-    <Branded school={session.school}>
-      <Screen bar={<><BarTitle>{session.school.name}</BarTitle><BarLink label="Back" onPress={back} /></>}>
-        <H1>{title}</H1>
-        {allowed ? children : <P>This page is not for your role in the school.</P>}
+    <Branded school={session.school} photo={photo}>
+      <Screen bar={<><BarButton label="Back" sign="‹" onPress={back} /><BarTitle centre>{session.school.name}</BarTitle><BarButton label="Home" onPress={() => router.dismissTo('/school')} /></>}>
+        <View style={photo ? [s.sheet, { marginTop: height * 0.36 }] : s.plain}>
+          <H1>{title}</H1>
+          {allowed ? children : <P>This page is not for your role in the school.</P>}
+        </View>
       </Screen>
     </Branded>
   )
@@ -99,10 +104,10 @@ export function Check({ label, value, onChange }: { label: string; value: boolea
   )
 }
 
-/** Asks once more before something that is hard to undo. */
-export function Confirm({ label, question, yes, onYes, disabled }: { label: string; question: string; yes: string; onYes: () => void; disabled?: boolean }) {
+/** Asks once more before something that is hard to undo. ready says whether there is anything missing first. */
+export function Confirm({ label, question, yes, onYes, disabled, ready }: { label: string; question: string; yes: string; onYes: () => void; disabled?: boolean; ready?: () => boolean }) {
   const [asking, setAsking] = useState(false)
-  if (!asking) return <Button quiet label={label} disabled={disabled} onPress={() => setAsking(true)} />
+  if (!asking) return <Button quiet label={label} disabled={disabled} onPress={() => { if (!ready || ready()) setAsking(true) }} />
   return (
     <View style={s.confirm}>
       <P>{question}</P>
@@ -183,7 +188,7 @@ export function DateField({ label, value, onChange, last }: { label: string; val
 export function CodeToGive({ name, phone, code }: { name: string; phone: string; code: InviteCode }) {
   const { session } = useSession()
   const c = useColours()
-  const message = `${session?.school.name} invites you to School Portal. Choose "I have an invite code".\nInvite code: ${code.code}\nPhone number: ${phone}\nSchool code: ${session?.school.joinCode}`
+  const message = `${session?.school.name} invites you to School Portal. Choose "I have an invite code".\nInvite code: ${code.code}\nPhone number: ${phone}`
   return (
     <View style={[s.code, { backgroundColor: c.accent }]}>
       <P style={{ color: c.onAccent }}>Give this to {name} now. It is shown only once, and works until {momentText(code.expiresAt)}.</P>
@@ -205,6 +210,8 @@ export function Pages({ page, full, onChange }: { page: number; full: boolean; o
 }
 
 const s = StyleSheet.create({
+  plain: { gap: 18 },
+  sheet: { gap: 18, padding: 18, borderRadius: 20, backgroundColor: '#ffffffe0' },
   done: { fontSize: 15, lineHeight: 21, color: '#14532d', fontWeight: '700' },
   card: { gap: 14, padding: 16, borderRadius: 14, borderWidth: 1, borderColor: '#d5ddd9', backgroundColor: '#ffffffee' },
   line: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12, borderWidth: 1, borderColor: '#d5ddd9', backgroundColor: '#ffffffee' },

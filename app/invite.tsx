@@ -32,7 +32,7 @@ export default function AcceptInvite() {
 
   return (
     <Branded>
-      <Screen bar={<><BarTitle>School portal</BarTitle><BarLink label="Cancel" onPress={() => router.replace('/?change=1')} /></>}>
+      <Screen bar={<><BarTitle>School portal</BarTitle><BarLink label="Sign in" onPress={() => router.replace('/')} /></>}>
         <H1>Accept your invite</H1>
         <P>Use the code the school gave you, and the phone number they have for you.</P>
         <Field label="Invite code" value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} maxLength={20} />

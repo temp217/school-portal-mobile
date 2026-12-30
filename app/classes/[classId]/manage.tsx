@@ -21,7 +21,7 @@ export default function ManageClass() {
     <Page title={name} roles={['Proprietor', 'Head']}>
       <Show from={classes}>{() => (found ? (
         <>
-          <H2>Teachers</H2>
+          <H2>Teachers this term</H2>
           <Note of={act} />
           {found.teachers.length === 0 ? <P>No teachers yet.</P> : null}
           {found.teachers.map((t) => (
@@ -31,7 +31,7 @@ export default function ManageClass() {
               <Confirm label={`Take ${t.teacherName} off`} yes="Yes, take off" question={`${t.teacherName} will no longer see this class for ${t.subjectName ?? 'every subject'}.`} disabled={act.busy} onYes={() => void remove(t.id, t.teacherName)} />
             </Card>
           ))}
-          <Opener label="Add a teacher">{(close) => <AddTeacher classId={classId} hasClassTeacher={found.teachers.some((t) => !t.subjectId)} onSaved={() => { close(); void classes.reload() }} />}</Opener>
+          <Opener label="Add a teacher">{(close) => <AddTeacher classId={classId} classSubjects={found.subjects} hasClassTeacher={found.teachers.some((t) => !t.subjectId)} onSaved={() => { close(); void classes.reload() }} />}</Opener>
           <H2>Class name</H2>
           <Card><ClassForm key={saved} start={found} onSaved={() => { void classes.reload().then(() => setSaved(saved + 1)) }} /></Card>
         </>
@@ -40,7 +40,7 @@ export default function ManageClass() {
   )
 }
 
-function AddTeacher({ classId, hasClassTeacher, onSaved }: { classId: string; hasClassTeacher: boolean; onSaved: () => void }) {
+function AddTeacher({ classId, classSubjects, hasClassTeacher, onSaved }: { classId: string; classSubjects: Subject[]; hasClassTeacher: boolean; onSaved: () => void }) {
   const staff = useLoad<StaffMember[]>('/staff')
   const subjects = useLoad<Subject[]>('/subjects')
   const [teacherId, setTeacher] = useState<string | null>(null)
@@ -58,7 +58,7 @@ function AddTeacher({ classId, hasClassTeacher, onSaved }: { classId: string; ha
         <>
           <Choice label="Teacher" value={teacherId} from={teachers.map((t) => ({ value: t.userId, label: t.fullName }))} onChange={setTeacher} />
           <Choice label="Teaches" value={subjectId} onChange={setSubject}
-            from={[...(hasClassTeacher ? [] : [{ value: EVERY, label: 'Every subject (class teacher)' }]), ...(subjects.data ?? []).map((x) => ({ value: x.id, label: x.name }))]} />
+            from={[...(hasClassTeacher ? [] : [{ value: EVERY, label: 'Every subject (class teacher)' }]), ...(classSubjects.length ? classSubjects : subjects.data ?? []).map((x) => ({ value: x.id, label: x.name }))]} />
           <Note of={act} />
           <Button label={act.busy ? 'Saving…' : 'Save teacher'} disabled={act.busy} onPress={() => void save()} />
         </>

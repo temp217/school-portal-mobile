@@ -21,13 +21,24 @@ export function Screen({ bar, children }: { bar: ReactNode; children: ReactNode 
   )
 }
 
-export function BarTitle({ children }: { children: ReactNode }) {
-  return <Text style={[s.barTitle, { color: useColours().onBrand }]}>{children}</Text>
+export function BarTitle({ children, centre }: { children: ReactNode; centre?: boolean }) {
+  return <Text numberOfLines={2} style={[s.barTitle, centre && { textAlign: 'center', fontSize: 16 }, { color: useColours().onBrand }]}>{children}</Text>
 }
 export function BarLink({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} style={s.barLink}>
       <Text style={{ color: useColours().onBrand, textDecorationLine: 'underline', fontSize: 15 }}>{label}</Text>
+    </Pressable>
+  )
+}
+
+/** A button with an edge around it, so that people see it on a phone. */
+export function BarButton({ label, sign, onPress }: { label: string; sign?: string; onPress: () => void }) {
+  const colour = useColours().onBrand
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={6}
+      style={({ pressed }) => [s.barButton, { borderColor: colour, opacity: pressed ? 0.6 : 1 }]}>
+      <Text style={{ color: colour, fontSize: 16, fontWeight: '700' }}>{sign ? `${sign} ${label}` : label}</Text>
     </Pressable>
   )
 }
@@ -74,6 +85,7 @@ const s = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingBottom: 12, borderBottomWidth: 5 },
   barTitle: { flex: 1, fontSize: 18, fontWeight: '700' },
   barLink: { minHeight: 44, justifyContent: 'center' },
+  barButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderWidth: 1, borderRadius: 10 },
   body: { padding: 20, gap: 18, width: '100%', maxWidth: 620, alignSelf: 'center' },
   h1: { fontSize: 28, lineHeight: 34, fontWeight: '700', color: INK },
   h2: { fontSize: 20, lineHeight: 26, fontWeight: '700', color: INK },

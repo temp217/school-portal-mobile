@@ -12,7 +12,7 @@ export default function Terms() {
   const use = (term: Term) => act.run(async () => {
     await server.post(`/terms/${term.id}/make-current`)
     await terms.reload()
-  }, `${term.name} term ${term.session} is now the current term. Put pupils in their classes for it.`)
+  }, `${term.name} term ${term.session} is now the current term. Check the teachers of each class. Each class teacher now picks their pupils.`)
   return (
     <Page title="Terms" roles={['Proprietor', 'Head']}>
       <Note of={act} />
@@ -26,7 +26,7 @@ export default function Terms() {
               <Card key={term.id}>
                 <P style={{ fontWeight: '700' }}>{title}</P><P>{dates}</P>
                 <Confirm label="Make this the current term" yes="Yes, use this term" disabled={act.busy} onYes={() => void use(term)}
-                  question="The register, scores and results will move to this term. Classes start empty, so put pupils in them again." />
+                  question="The register, scores and results will move to this term. Teachers keep their classes, and you can change them after. Each class teacher picks the pupils again." />
               </Card>
             )
           })}

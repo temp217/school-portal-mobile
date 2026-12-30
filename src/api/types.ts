@@ -1,4 +1,4 @@
-import type { Role } from './models'
+import type { Membership, Role } from './models'
 
 export interface SchoolTheme {
   /** Main school colour, as #rrggbb. */
@@ -55,6 +55,8 @@ export interface Server {
   link(path: string): string
   /** Continues the login saved on this phone, or null when there is none. Throws when the server cannot be reached. */
   restore(): Promise<SchoolSession | null>
+  /** Signs in and says which schools this person belongs to. Then enter one of them. */
+  signInAnywhere(phone: string, password: string): Promise<Membership[]>
   acceptInvite(code: string, phone: string, password: string): Promise<SchoolSession>
   changePassword(currentPassword: string, newPassword: string): Promise<void>
   signOut(): Promise<void>

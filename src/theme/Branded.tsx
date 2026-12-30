@@ -16,13 +16,14 @@ export const PORTAL: SchoolTheme = { primary: '#123a30', accent: '#f6bd33' }
 const Context = createContext(toPalette(PORTAL))
 export const useColours = () => useContext(Context)
 
-/** Everything inside uses this school's colours, with its logo faint in the background. */
-export function Branded({ school, children }: { school?: { logoUrl: string | null; theme: SchoolTheme | null }; children: ReactNode }) {
+/** Everything inside uses this school's colours, with its logo faint in the background, or a photo that fills it. */
+export function Branded({ school, photo, children }: { photo?: string; school?: { logoUrl: string | null; theme: SchoolTheme | null }; children: ReactNode }) {
   const colours = toPalette(school?.theme ?? PORTAL)
   return (
     <Context value={colours}>
       <View style={[styles.fill, { backgroundColor: school ? colours.tint : '#ffffff' }]}>
-        {school?.logoUrl ? <Image source={{ uri: school.logoUrl }} style={styles.watermark} resizeMode="contain" accessible={false} alt="" /> : null}
+        {photo ? <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} resizeMode="cover" accessible={false} alt="" />
+          : school?.logoUrl ? <Image source={{ uri: school.logoUrl }} style={styles.watermark} resizeMode="contain" accessible={false} alt="" /> : null}
         {children}
       </View>
     </Context>

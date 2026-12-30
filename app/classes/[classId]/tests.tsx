@@ -5,6 +5,7 @@ import type { Student, Test } from '../../../src/api/models'
 import { useAction, useLoad } from '../../../src/data'
 import { momentText } from '../../../src/dates'
 import { Card, Line, Note, Opener, Page, Show } from '../../../src/kit'
+import { TemplateButton } from '../../../src/ScoreFile'
 import { useClass } from '../../../src/school-class'
 import { fullName, toNumber } from '../../../src/scores'
 import { Button, Field, H2, P, Soft } from '../../../src/ui'
@@ -17,7 +18,8 @@ export default function Tests() {
   return (
     <Page title={`Test scores: ${name}`} roles={['Proprietor', 'Head', 'Office', 'Teacher']}>
       {marks ? <Button label="Type in scores" onPress={() => router.push(`/classes/${classId}/new-test`)} /> : null}
-      {marks ? <Button quiet label="Upload an Excel file" onPress={() => router.push(`/classes/${classId}/upload`)} /> : null}
+      {marks ? <Button quiet label="Upload the filled Excel file" onPress={() => router.push(`/classes/${classId}/upload`)} /> : null}
+      {marks ? <TemplateButton classId={classId} name={name} kind="test" /> : null}
       <Show from={tests}>{(list) => (
         <>
           {list.length === 0 ? <P>No tests this term yet.</P> : null}

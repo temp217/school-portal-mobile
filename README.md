@@ -17,7 +17,7 @@ your computer's Wi-Fi address, and restart. The API must also listen on that add
 `dotnet run --project src/SchoolPortal.Api --urls http://0.0.0.0:5080` (development only).
 
 With the API, schools are not added in the app. Make one with the backend's `create-school` command and
-accept the invite in Swagger. Then sign in here with the school code, the phone number and the password.
+accept the invite in Swagger. Then sign in here with the phone number and the password.
 
 `npm run check` checks the types.
 
@@ -28,7 +28,8 @@ accept the invite in Swagger. Then sign in here with the school code, the phone 
 - `src/theme/colour.ts` is a copy of the web app's file. Change both together.
 - `<Branded school={...}>` gives everything inside it the school's colours and faint logo. Read the
   colours with `useColours()`, and never write a school colour into a page.
-- The phone remembers the last school, so people type the code once.
+- The first page is the sign-in page. The phone remembers the last school, for its logo and colours only.
+- `/s/<school code>` is a school's own sign-in page, for a link that the school shares.
 
 ## Pages
 
@@ -37,13 +38,14 @@ accept the invite in Swagger. Then sign in here with the school code, the phone 
 | Who | Pages |
 |---|---|
 | Everybody | Accept an invite, notices, my account |
-| Proprietor and head | Terms, subjects, classes, staff, history, pupils, gate record |
+| Proprietor and head | Terms, classes and their teachers, staff, history, gate record. Look at pupils, scores and results |
 | Proprietor only | School details, logo and colours, inviting staff |
-| Head only | Approve, release and reopen results |
+| Head only | Subjects, the subjects of each class, moving pupils, marking them as left. Approve, release and reopen results |
+| Head and office | Notices to the whole school |
 | Office and gate | Scan ID cards in and out |
-| Class teacher | Pupils, parents, photos, ID cards, register, scores, results |
+| Class teacher | Picking pupils for the term, adding new ones, parents, photos, ID cards, register, scores, results, Excel templates |
 | Subject teacher | Scores for their own subject |
-| Parent | Their children, alerts, answers to notices |
+| Parent | Their children, with the main photo as the background, alerts, answers to notices |
 
 - Start a page with `<Page>`, load with `useLoad`, and save with `useAction`. They handle the login, the
   school's colours, errors and double presses. They are in `src/kit.tsx` and `src/data.ts`.
@@ -66,7 +68,8 @@ The code is ready, but it needs accounts that only the owner can make. Until the
    `app.json` as `android.googleServicesFile`. Upload the service account key with `npx eas-cli credentials`.
    Never put that key in git.
 4. iPhone: join the Apple Developer Program, which costs money each year. EAS makes the push key when it builds.
-5. Build and install the app with `npx eas-cli build`. Expo Go cannot get these alerts.
+5. Build and install the app with `npx eas-cli build`. Expo Go on Android cannot get these alerts. On an iPhone
+   it may, for a test, after step 1 and step 6.
 6. On the backend, set `Push__Sender=Expo`.
 7. Sign in as a parent, open Alerts, and press "Get alerts on this phone".
 

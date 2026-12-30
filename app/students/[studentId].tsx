@@ -27,17 +27,20 @@ export default function StudentPage() {
   const teaching = who.teacher ? (classes.find((c) => c.id === pupil?.classId)?.teachers.filter((t) => t.teacherId === who.userId) ?? []) : []
   const leads = teaching.some((t) => !t.subjectId)
   const isStaff = who.office || teaching.length > 0
+  // Parents see their child behind the page: the main photo, or else the newest.
+  const photos = useLoad<Photo[]>(who.parent && !isStaff ? `/students/${studentId}/photos` : null).data
+  const photo = useSteady(photos?.find((p) => p.isMain) ?? photos?.[0])
   const tabs: Option<Tab>[] = [
     { value: 'details', label: 'Details' }, { value: 'attendance', label: 'Attendance' }, { value: 'scores', label: 'Test scores' },
     { value: 'results', label: 'Results' }, { value: 'photos', label: 'Photos' },
     ...(isStaff ? [{ value: 'parents' as const, label: 'Parents' }] : []),
   ]
   return (
-    <Page title={pupil ? fullName(pupil) : 'Pupil'}>
+    <Page title={pupil ? fullName(pupil) : 'Pupil'} photo={photo}>
       <Show from={student}>{(found) => (
         <>
           <Choice label="Show" value={tab} from={tabs} onChange={setTab} />
-          {tab === 'details' ? <Details student={found} leads={leads} isStaff={isStaff} reload={student.reload} /> : null}
+          {tab === 'details' ? <Details student={found} leads={leads} isStaff={isStaff} mayChange={who.desk || teaching.length > 0} reload={student.reload} /> : null}
           {tab === 'attendance' ? <Attendance id={studentId} /> : null}
           {tab === 'scores' ? <Scores id={studentId} /> : null}
           {tab === 'results' ? <Results id={studentId} /> : null}
@@ -49,7 +52,14 @@ export default function StudentPage() {
   )
 }
 
-function Details({ student, leads, isStaff, reload }: { student: Student; leads: boolean; isStaff: boolean; reload: () => Promise<void> }) {
+/** Each load gives a new link to the same photo. Keeping the first one stops the background from blinking. */
+function useSteady(photo: Photo | undefined) {
+  const [kept, setKept] = useState<Photo>()
+  if (photo && photo.id !== kept?.id) setKept(photo)
+  return photo && kept ? server.link(kept.link) : undefined
+}
+
+function Details({ student, leads, isStaff, mayChange, reload }: { student: Student; leads: boolean; isStaff: boolean; mayChange: boolean; reload: () => Promise<void> }) {
   const who = useWho()
   const act = useAction()
   const facts: [string, string | null][] = [
@@ -69,11 +79,11 @@ function Details({ student, leads, isStaff, reload }: { student: Student; leads:
           <>
             {student.cardCode ? <><CardCode code={student.cardCode} /><P selectable style={{ textAlign: 'center' }}>{student.cardCode}</P></> : <P>This pupil has no card code.</P>}
             <Soft>Put this code on the ID card. Anybody who has it can sign the child in or out at the gate.</Soft>
-            <Confirm label="Make a new code" yes="Yes, make a new code" question="The old card stops working at once." disabled={act.busy} onYes={() => void change(() => server.post(`/students/${student.id}/card-code`), 'The old card no longer works. Print a new one.')} />
+            {mayChange ? <Confirm label="Make a new code" yes="Yes, make a new code" question="The old card stops working at once." disabled={act.busy} onYes={() => void change(() => server.post(`/students/${student.id}/card-code`), 'The old card no longer works. Print a new one.')} /> : null}
           </>
         )}</Opener>
       ) : null}
-      {who.manager && student.status === 'Active' ? (
+      {who.head && student.status === 'Active' ? (
         <Confirm label="This pupil has left" yes="Yes, they left" question={`${fullName(student)} will be marked as left and the card stops working. Nothing is deleted.`} disabled={act.busy}
           onYes={() => void change(() => server.post(`/students/${student.id}/leave`), 'Marked as left.')} />
       ) : null}

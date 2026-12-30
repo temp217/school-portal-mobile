@@ -1,7 +1,7 @@
-import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { server } from '../../../src/api'
 import type { Student } from '../../../src/api/models'
+import { useBack } from '../../../src/back'
 import { useAction, useLoad } from '../../../src/data'
 import { Choice, Confirm, Note, Page, Show } from '../../../src/kit'
 import { useClass } from '../../../src/school-class'
@@ -16,7 +16,7 @@ export default function NewTest() {
   const [max, setMax] = useState('20')
   const [entries, setEntries] = useState<Record<string, Entry>>({})
   const act = useAction()
-  const router = useRouter()
+  const back = useBack(`/classes/${classId}/tests`)
 
   const save = async (list: Student[]) => {
     const maxScore = toNumber(max)
@@ -29,7 +29,7 @@ export default function NewTest() {
       return score === null ? [] : [{ studentId: p.id, score, comment: entries[p.id]!.comment.trim() || null }]
     })
     if (!scores.length) return act.fail('Type at least one score.')
-    if (await act.run(() => server.post(`/classes/${classId}/tests`, { subjectId, title: title.trim(), maxScore, scores }))) router.back()
+    if (await act.run(() => server.post(`/classes/${classId}/tests`, { subjectId, title: title.trim(), maxScore, scores }))) back()
   }
 
   return (

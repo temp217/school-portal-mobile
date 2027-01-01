@@ -6,7 +6,7 @@ import { useClass } from '../../../src/school-class'
 import { fullName } from '../../../src/scores'
 import { useWho } from '../../../src/session'
 import { PupilForm } from '../../../src/PupilForm'
-import { H2, P } from '../../../src/ui'
+import { Button, H2, P } from '../../../src/ui'
 
 export default function ClassHome() {
   const { classId, classes, found, leads, marks, name } = useClass()
@@ -29,6 +29,7 @@ export default function ClassHome() {
       ) : <P>This class was not found.</P>)}</Show>
       <H2>Pupils</H2>
       {leads ? <Opener label="Add a new pupil">{(close) => <PupilForm classId={classId} onSaved={() => { close(); void pupils.reload() }} />}</Opener> : null}
+      {leads ? <Button quiet label="Add many from Excel" onPress={go('pupil-upload')} /> : null}
       <Show from={pupils}>{(list) => (
         <>
           {list.length === 0 ? <P>No pupils in this class this term.{leads ? '' : ' The class teacher adds them.'}</P> : <P>{list.length} {list.length === 1 ? 'pupil' : 'pupils'}</P>}

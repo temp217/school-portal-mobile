@@ -46,6 +46,7 @@ function Menu() {
   const router = useRouter()
   const items: [boolean, string, string, string][] = [
     [who.parent, '/children', 'My children', 'Attendance, scores, results and photos'],
+    [who.parent, '/consent', 'Consent', "Agree to the school using your child's data"],
     [who.parent, '/alerts', 'Alerts', 'Arrivals, absences, scores and results'],
     [who.teacher || who.office, '/classes', who.office ? 'Classes' : 'My classes', 'Pupils, register, scores and results'],
     [who.office, '/students', 'Pupils', 'Find a pupil by name or admission number'],

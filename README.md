@@ -19,7 +19,7 @@ your computer's Wi-Fi address, and restart. The API must also listen on that add
 With the API, schools are not added in the app. Make one with the backend's `create-school` command and
 accept the invite in Swagger. Then sign in here with the phone number and the password.
 
-`npm run check` checks the types.
+`npm run check` checks the types, and `npm test` runs the tests. They need no backend: each test gives the answers itself.
 
 ## How it fits with the web app
 
@@ -43,9 +43,9 @@ accept the invite in Swagger. Then sign in here with the phone number and the pa
 | Head only | Subjects, the subjects of each class, moving pupils, marking them as left. Approve and reopen results, and show them to parents, moving classes up in a new school year |
 | Head and office | Notices to the whole school |
 | Office and gate | Scan ID cards in and out |
-| Class teacher | Picking pupils for the term, adding new ones, parents and their passwords, photos, ID cards, register, scores, results, Excel templates. Showing each test, and the approved results, to parents |
+| Class teacher | Picking pupils for the term, adding new ones (one at a time or from Excel), parents and their passwords, photos, ID cards, register, scores, results, Excel templates. Showing each test, and the approved results, to parents |
 | Subject teacher | Scores for their own subject |
-| Parent | Their children, with the main photo as the background, the test scores and results that were shown to them, alerts, answers to notices |
+| Parent | Agreeing to the use of their child's data, their children, with the main photo as the background, the test scores and results that were shown to them, alerts, answers to notices |
 
 - Start a page with `<Page>`, load with `useLoad`, and save with `useAction`. They handle the login, the
   school's colours, errors and double presses. They are in `src/kit.tsx` and `src/data.ts`.
@@ -76,7 +76,7 @@ The code is ready, but it needs accounts that only the owner can make. Until the
 ## Not built yet
 
 - Push alerts in browsers. Parents read them on the Alerts page there.
-- Asking parents for consent. The backend has `POST /students/{id}/consent` ready.
+- Taking consent back in the app. Parents ask the school.
 - Resetting a forgotten password alone, by SMS or email. Now the class teacher does it for parents, the proprietor
   for staff, and the platform owner for proprietors, with a command on the backend.
 - Store builds.

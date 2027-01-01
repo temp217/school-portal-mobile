@@ -221,6 +221,7 @@ function Parents({ id, leads }: { id: string; leads: boolean }) {
               <Card key={p.parentId}>
                 <P style={{ fontWeight: '700' }}>{p.fullName}</P>
                 <Soft>{p.relationship} · {p.phone}</Soft>
+                <Soft>{p.consentAt ? `Agreed to the use of the child's data: ${momentText(p.consentAt)}` : "Has not agreed to the use of the child's data yet"}</Soft>
                 <Soft>{p.canPickUp ? 'May pick up the child' : 'May not pick up the child'}</Soft>
                 {reset?.parentId === p.parentId ? <PasswordToGive name={p.fullName} given={reset.password} /> : null}
                 {leads ? (

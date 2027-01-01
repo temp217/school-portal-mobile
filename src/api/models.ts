@@ -35,6 +35,17 @@ export interface MovedUp { moved: number; repeating: number; finished: number; s
 /** A pupil with no class this term. */
 export interface UnplacedStudent { id: string; admissionNo: string; firstName: string; lastName: string; lastClassName: string | null; wasInThisClass: boolean }
 export interface Parent { parentId: string; fullName: string; phone: string; relationship: Relationship; canPickUp: boolean; consentAt: string | null }
+/** Empty until this parent agrees. */
+export interface Consent { consentAt: string | null }
+/** One wrong row stops the whole file. alreadyAdded rows are skipped, because the pupil is in the school. */
+export interface PupilPreview {
+  confirmCode: string; canSave: boolean; pupilsToAdd: number; alreadyAdded: number; rowsWithProblems: number
+  rows: {
+    row: number; admissionNo: string; firstName: string; lastName: string; gender: Gender | null; dateOfBirth: string | null
+    alreadyAdded: boolean; problems: string[]
+  }[]
+}
+export interface PupilsSaved { pupilsAdded: number; alreadyAdded: number }
 export interface Photo { id: string; link: string; caption: string | null; takenOn: string | null; isHidden: boolean; isMain: boolean }
 
 export interface Scan { scanId: string; studentId: string; studentName: string; className: string | null; direction: ScanDirection; scannedAt: string; isRepeat: boolean }

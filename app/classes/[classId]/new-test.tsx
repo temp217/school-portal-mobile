@@ -42,7 +42,7 @@ export default function NewTest() {
           <Soft>Leave a box empty for a pupil who did not take the test.</Soft>
           <ScoreList pupils={list} entries={entries} onChange={setEntries} comments />
           <Note of={act} />
-          <Confirm label={act.busy ? 'Saving…' : 'Save scores'} yes="Yes, save them" disabled={act.busy} question="The parents of these pupils will be told the scores." onYes={() => void save(list)} />
+          <Confirm label={act.busy ? 'Saving…' : 'Save scores'} yes="Yes, save them" disabled={act.busy} question="Parents cannot see them until the class teacher shows them the test." onYes={() => void save(list)} />
         </>
       ))}</Show>
     </Page>

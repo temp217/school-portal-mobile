@@ -43,7 +43,7 @@ export interface Register { date: string; confirmedAt: string | null; pupils: Re
 export interface AttendanceDay { date: string; status: AttendanceStatus; reason: string | null }
 
 export interface TestScore { studentId: string; studentName: string; score: number; comment: string | null }
-export interface Test { id: string; subjectId: string; subject: string; title: string; maxScore: number; addedAt: string; scores: TestScore[] }
+export interface Test { id: string; subjectId: string; subject: string; title: string; maxScore: number; addedAt: string; scores: TestScore[]; parentsCanSee: boolean }
 export interface ChildScore { testId: string; subject: string; title: string; score: number; maxScore: number; comment: string | null; addedAt: string }
 export interface ScorePreview {
   confirmCode: string; rowsToSave: number; rowsToSkip: number
@@ -54,6 +54,8 @@ export interface ScorePreview {
 }
 
 export interface TermResult {
+  /** The class in that term. */
+  className: string | null
   termId: string; behaviour: { trait: string; rating: number }[]
   studentId: string; studentName: string; term: string; average: number; testPart: number; state: 'Draft' | 'Approved' | 'Released'
   teacherComment: string | null; headComment: string | null

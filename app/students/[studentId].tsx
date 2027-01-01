@@ -5,7 +5,7 @@ import { server } from '../../src/api'
 import { cleanPhone } from '../../src/api/httpApi'
 import type { AttendanceDay, ChildScore, InviteCode, Parent, Photo, Relationship, SchoolClass, Student, TemporaryPassword, TermResult } from '../../src/api/models'
 import { CardCode } from '../../src/CardCode'
-import { useAction, useLoad } from '../../src/data'
+import { useAction, useLoad, type Loaded } from '../../src/data'
 import { dayText, momentText } from '../../src/dates'
 import { pickPhoto } from '../../src/files'
 import { Card, Check, Choice, CodeToGive, Confirm, Line, Note, Opener, options, Page, PasswordToGive, PhoneField, Show, type Option } from '../../src/kit'
@@ -20,21 +20,29 @@ type Tab = 'details' | 'attendance' | 'scores' | 'results' | 'photos' | 'parents
 export default function StudentPage() {
   const { studentId } = useLocalSearchParams<{ studentId: string }>()
   const who = useWho()
-  const [tab, setTab] = useState<Tab>('details')
+  const [chosen, setTab] = useState<Tab>('details')
   const student = useLoad<Student>(`/students/${studentId}`)
   const classes = useLoad<SchoolClass[]>(who.teacher ? '/classes' : null).data ?? []
   const pupil = student.data
   const teaching = who.teacher ? (classes.find((c) => c.id === pupil?.classId)?.teachers.filter((t) => t.teacherId === who.userId) ?? []) : []
   const leads = teaching.some((t) => !t.subjectId)
   const isStaff = who.office || teaching.length > 0
+  const scores = useLoad<ChildScore[]>(`/students/${studentId}/scores`)
+  const results = useLoad<TermResult[]>(`/students/${studentId}/results`)
+  // Parents see these buttons only when the class teacher has opened something for them.
+  const isOpen = (loaded: Loaded<unknown[]>) => isStaff || !!loaded.data?.length || !!loaded.error
   // Parents see their child behind the page: the main photo, or else the newest.
   const photos = useLoad<Photo[]>(who.parent && !isStaff ? `/students/${studentId}/photos` : null).data
   const photo = useSteady(photos?.find((p) => p.isMain) ?? photos?.[0])
   const tabs: Option<Tab>[] = [
-    { value: 'details', label: 'Details' }, { value: 'attendance', label: 'Attendance' }, { value: 'scores', label: 'Test scores' },
-    { value: 'results', label: 'Results' }, { value: 'photos', label: 'Photos' },
+    { value: 'details', label: 'Details' }, { value: 'attendance', label: 'Attendance' },
+    ...(isOpen(scores) ? [{ value: 'scores' as const, label: 'Test scores' }] : []),
+    ...(isOpen(results) ? [{ value: 'results' as const, label: 'Results' }] : []),
+    { value: 'photos', label: 'Photos' },
     ...(isStaff ? [{ value: 'parents' as const, label: 'Parents' }] : []),
   ]
+  // The teacher may close a page while a parent is on it.
+  const tab = tabs.some((t) => t.value === chosen) ? chosen : 'details'
   return (
     <Page title={pupil ? fullName(pupil) : 'Pupil'} photo={photo}>
       <Show from={student}>{(found) => (
@@ -42,8 +50,8 @@ export default function StudentPage() {
           <Choice label="Show" value={tab} from={tabs} onChange={setTab} />
           {tab === 'details' ? <Details student={found} leads={leads} isStaff={isStaff} mayChange={who.desk || teaching.length > 0} reload={student.reload} /> : null}
           {tab === 'attendance' ? <Attendance id={studentId} /> : null}
-          {tab === 'scores' ? <Scores id={studentId} /> : null}
-          {tab === 'results' ? <Results id={studentId} /> : null}
+          {tab === 'scores' ? <Scores scores={scores} /> : null}
+          {tab === 'results' ? <Results results={results} /> : null}
           {tab === 'photos' ? <Photos id={studentId} leads={leads} /> : null}
           {tab === 'parents' ? <Parents id={studentId} leads={leads} /> : null}
         </>
@@ -111,8 +119,7 @@ function Attendance({ id }: { id: string }) {
   )
 }
 
-function Scores({ id }: { id: string }) {
-  const scores = useLoad<ChildScore[]>(`/students/${id}/scores`)
+function Scores({ scores }: { scores: Loaded<ChildScore[]> }) {
   return (
     <Show from={scores}>{(list) => (
       <>
@@ -123,15 +130,20 @@ function Scores({ id }: { id: string }) {
   )
 }
 
-function Results({ id }: { id: string }) {
-  const results = useLoad<TermResult[]>(`/students/${id}/results`)
+/** The newest term first, with a button for each earlier term and the class the pupil was in. */
+function Results({ results }: { results: Loaded<TermResult[]> }) {
+  const [termId, setTerm] = useState<string | null>(null)
+  const nameOf = (result: TermResult) => [result.className, result.term].filter(Boolean).join(', ')
   return (
-    <Show from={results}>{(list) => (
-      <>
-        {list.length === 0 ? <P>No results yet. They show here when the head releases them.</P> : null}
-        {list.map((result) => <ResultCard key={result.term} result={result} title={result.term} />)}
-      </>
-    )}</Show>
+    <Show from={results}>{(list) => {
+      const shown = list.find((result) => result.termId === termId) ?? list[0]
+      return (
+        <>
+          {list.length > 1 ? <Choice label="Class and term" value={shown?.termId} from={list.map((result) => ({ value: result.termId, label: nameOf(result) }))} onChange={setTerm} /> : null}
+          {shown ? <ResultCard key={shown.termId} result={shown} title={nameOf(shown)} /> : <P>No results yet.</P>}
+        </>
+      )
+    }}</Show>
   )
 }
 

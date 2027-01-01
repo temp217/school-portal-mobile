@@ -33,7 +33,7 @@ export default function Results() {
       <Show from={results}>{(list) => {
         const approved = list.some((r) => r.state !== 'Draft')
         const waiting = list.some((r) => r.state === 'Approved')
-        const state = waiting ? 'Approved by the head. Parents cannot see them yet.' : approved ? 'Released. Parents can see them.' : 'Draft. Only staff can see them.'
+        const state = waiting ? 'Approved by the head. Parents cannot see them yet.' : approved ? 'Parents can see them.' : 'Draft. Only staff can see them.'
         return (
           <>
             <P>{list.length ? state : 'No results yet. Teachers enter exam scores first.'}</P>
@@ -42,9 +42,9 @@ export default function Results() {
             {leads && !approved ? <Button quiet label={act.busy ? 'Working…' : 'Work out the results'} disabled={act.busy} onPress={() => void calculate()} /> : null}
             {missing.length && !approved ? <Card><P style={{ fontWeight: '700' }}>Exam scores still missing</P>{missing.map((m, i) => <Soft key={i}>{m.studentName}: {m.subject}</Soft>)}</Card> : null}
             <Note of={act} />
-            {who.head && list.length > 0 && !approved ? <Confirm label="Approve the results" yes="Yes, approve" question="Scores and comments will be locked. Parents still cannot see the results." disabled={act.busy} onYes={() => void step('approve', 'Approved. Release them when parents may see them.')} /> : null}
-            {who.head && waiting ? <Confirm label="Release to parents" yes="Yes, release" question="Parents will see the results and get an alert." disabled={act.busy} onYes={() => void step('release', 'Released to parents.')} /> : null}
-            {who.head && approved ? <Confirm label="Reopen to correct them" yes="Yes, reopen" question="Parents will not see the results until you approve and release them again." disabled={act.busy} onYes={() => void step('reopen', 'Reopened. Scores and comments can be changed.')} /> : null}
+            {who.head && list.length > 0 && !approved ? <Confirm label="Approve the results" yes="Yes, approve" question="Scores and comments will be locked. Parents still cannot see the results." disabled={act.busy} onYes={() => void step('approve', 'Approved. You or the class teacher can now show them to parents.')} /> : null}
+            {(leads || who.head) && waiting ? <Confirm label="Show to parents" yes="Yes, show them" question="Parents will see the results and get an alert." disabled={act.busy} onYes={() => void step('release', 'Parents can now see the results.')} /> : null}
+            {who.head && approved ? <Confirm label="Reopen to correct them" yes="Yes, reopen" question="Parents will not see the results until you approve them and they are shown again." disabled={act.busy} onYes={() => void step('reopen', 'Reopened. Scores and comments can be changed.')} /> : null}
             {list.map((result) => (
               <ResultCard key={result.studentId} result={result} title={result.studentName}>
                 {leads && !approved ? <Comment label="Class teacher's comment" path={`/classes/${classId}/results/${result.studentId}/teacher-comment`} start={result.teacherComment} onSaved={results.reload} /> : null}

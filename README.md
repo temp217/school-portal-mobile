@@ -40,12 +40,12 @@ accept the invite in Swagger. Then sign in here with the phone number and the pa
 | Everybody | Accept an invite, notices, my account |
 | Proprietor and head | Terms, classes and their teachers, staff, grades (the head changes them), history, gate record. Look at pupils, scores and results |
 | Proprietor only | School details, logo and colours, the report card template, inviting staff and resetting their passwords |
-| Head only | Subjects, the subjects of each class, moving pupils, marking them as left. Approve, release and reopen results, moving classes up in a new school year |
+| Head only | Subjects, the subjects of each class, moving pupils, marking them as left. Approve and reopen results, and show them to parents, moving classes up in a new school year |
 | Head and office | Notices to the whole school |
 | Office and gate | Scan ID cards in and out |
-| Class teacher | Picking pupils for the term, adding new ones, parents and their passwords, photos, ID cards, register, scores, results, Excel templates |
+| Class teacher | Picking pupils for the term, adding new ones, parents and their passwords, photos, ID cards, register, scores, results, Excel templates. Showing each test, and the approved results, to parents |
 | Subject teacher | Scores for their own subject |
-| Parent | Their children, with the main photo as the background, alerts, answers to notices |
+| Parent | Their children, with the main photo as the background, the test scores and results that were shown to them, alerts, answers to notices |
 
 - Start a page with `<Page>`, load with `useLoad`, and save with `useAction`. They handle the login, the
   school's colours, errors and double presses. They are in `src/kit.tsx` and `src/data.ts`.

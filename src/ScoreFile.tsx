@@ -109,7 +109,7 @@ export function ScoreFile({ kind }: { kind: Kind }) {
           {notes?.rows.filter((r) => r.problem).map((r) => <Soft key={`n${r.row}`}>Comments and behaviour, row {r.row}, {r.name || 'no name'}: {PROBLEMS[r.problem!] ?? r.problem}</Soft>)}
           {preview.missingPupils.length ? <Soft>Not in the file: {preview.missingPupils.map((p) => `${p.studentName} (${p.sheetName})`).join(', ')}</Soft> : null}
           {preview.rowsToSave + notesReady > 0
-            ? <Confirm label={isExam && notesReady ? 'Save scores and comments' : 'Save these scores'} yes="Yes, save them" question={isExam ? 'Exam scores and comments that are there already are changed. Parents see them when the head releases the results.' : 'The parents of these pupils will be told the scores.'} disabled={act.busy} onYes={() => void save()} />
+            ? <Confirm label={isExam && notesReady ? 'Save scores and comments' : 'Save these scores'} yes="Yes, save them" question={isExam ? 'Exam scores and comments that are there already are changed. Parents see them only when the approved results are shown to them.' : 'Parents cannot see them until the class teacher shows them the test.'} disabled={act.busy} onYes={() => void save()} />
             : <P>There is nothing to save. Correct the file and choose it again.</P>}
         </Card>
       ) : null}
